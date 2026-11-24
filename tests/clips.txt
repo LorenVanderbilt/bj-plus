@@ -79,3 +79,4 @@ continue_two_player  two_player_continue  two players, player 1 on the last life
 slow_goal  lava_goal  Lower Earth's lava cave, busy up to the goal: Blue drawn first, no tearing or ghost copies of him at the top of the screen (heroes-drawn-first, 2026-11-17)
 pause_boss  pause_boss  the big bird boss, paused: unpause, play, pause again - the pause box over the boss, nothing of his drawn on top (heroes-drawn-first keeps the front group below sprite 300, 2026-11-17; recorded headless)
 gears_walk  gears_long  Mechanical City 2's gears in 8 frames: Blue walks across the long gear and stands on it, carried along, at its top - not sunk in (collision shapes for the new tiles) (2026-11-23)
+bulb_invincible  bulb_invincible  powered up (bamboo shoot), Blue runs into a flower bulb: it opens as if hit and its flowers pop out (invincible-bulbs, 2026-11-23)
