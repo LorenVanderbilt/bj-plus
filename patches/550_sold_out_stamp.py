@@ -1,5 +1,5 @@
 NAME = "sold-out-stamp"
-DESCRIPTION = "Fairy shop: an item the player already has is stamped SOLD OUT (a red, tilted rubber stamp over its box)"
+DESCRIPTION = "Fairy shop: an item the player already has gets a SOLD OUT sign over its box (a torn, curled paper, inked)"
 
 import os
 import random
@@ -14,16 +14,19 @@ import random
 # the drawing loop's last count in both lists is set to the top, so its next frame clears every sprite above what it
 # draws, the stamps included.
 #
-# The stamp is ART if it exists. Otherwise it's drawn here: a frame and SOLD OUT in a bold 5x7 hand, tilted RISE
-# pixels up to the right with each letter kept whole on its own step, and a few pixels missing from the frame for
-# wear. It's red from fix palette 4, the hearts' palette, entry RED. Palettes 0-15 are shared with the sprites, and
-# the fix palettes never change.
-ART = "art/shop/sold_out.png"  # up to 64x32 in fix palette 4's colours, index 0 clear, centred on each box;
-                               # without it the stamp is drawn below at W x H
+# The sign is ART if it exists: since 2026-11-24 a torn, curled sheet of paper with SOLD OUT inked on it (the user:
+# a fairy-tale look, greens and browns; Almendra Bold, an open-licence font, rendered at this size), in its own
+# colours (the PNG's), in palette ART_PALETTE - empty in the shop; sold-out-colours loads it there while the shop is
+# up. (Before, a red rubber stamp in fix palette 4: art/shop/sold_out_red_stamp.png.) Without ART it's drawn here:
+# a frame and SOLD OUT in a bold 5x7 hand, tilted RISE pixels up to the right with each letter kept whole on its own
+# step, and a few pixels missing from the frame for wear, red from fix palette 4, the hearts' palette, entry RED.
+ART = "art/shop/sold_out.png"  # up to 64 x 48, colour 0 clear (up to 15 others), centred on each box; without it
+                               # the stamp is drawn below at W x H
+ART_PALETTE = 0x4B
 W, H = 52, 16                  # the boxes inside their gold frames are 52 x 36
 RISE = 3
 WEAR = 0.07
-PALETTE, RED = 4, 14
+PALETTE, RED = 4, 14            # (the stamp drawn here)
 FONT = {
     "S": ["01111", "11000", "11000", "01110", "00011", "00011", "11110"],
     "O": ["01110", "11011", "11011", "11011", "11011", "11011", "01110"],
@@ -83,25 +86,27 @@ def stamp():
     return out
 
 
-def palette_colours(rom):
-    """Fix palette 4 as RGB (from the fix palettes' table, 0x1000)."""
-    from png_tiles import neo_to_rgb
-    return [neo_to_rgb(rom.u16(0x1000 + PALETTE * 32 + 2 * i)) for i in range(16)]
+def art_colours():
+    """ART's colours (index 0 clear, then its other colours, light to dark) and its pixels as those indices."""
+    from png_tiles import read_rgba
+    rows = read_rgba(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ART))
+    colours = sorted({rgb for row in rows for rgb, a in row if a >= 128}, key=sum, reverse=True)
+    assert len(colours) <= 15, "%s: %d colours (15 at most)" % (ART, len(colours))
+    return [None] + colours, [[colours.index(rgb) + 1 if a >= 128 else 0 for rgb, a in row] for row in rows]
 
 
 def art(rom):
-    """The stamp's pixels as palette 4 entries (0 = clear): ART if it exists, else stamp()."""
+    """The stamp's pixels as palette entries (0 = clear) and its palette: ART if it exists, else stamp()."""
     path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ART)
     if os.path.exists(path):
-        from png_tiles import read_indices
-        px = read_indices(path, palette_colours(rom))
-        assert len(px) <= 32 and len(px[0]) <= 64, "%s: at most 64 x 32" % ART
-        return px
-    return [[RED if v else 0 for v in row] for row in stamp()]
+        px = art_colours()[1]
+        assert len(px) <= 48 and len(px[0]) <= 64, "%s: at most 64 x 48" % ART
+        return px, ART_PALETTE
+    return [[RED if v else 0 for v in row] for row in stamp()], PALETTE
 
 
 def apply(rom):
-    px = art(rom)
+    px, palette = art(rom)
     width, height = len(px[0]), len(px)
     cols, rows = (width + 15) // 16, (height + 15) // 16
     tiles = [[rom.add_sprite_tile([[px[r * 16 + y][c * 16 + x] if r * 16 + y < height and c * 16 + x < width else 0
@@ -243,7 +248,7 @@ tiles:
        "y_top": 496, "columns": columns, "per": cols, "rows": rows,
        "items": ",".join("0x%X" % a for a in ITEMS),
        "places": ",".join("0x%X,0x%X,%d,%d" % p for p in places),
-       "tiles": ",".join("0x%X,0x%X" % (t & 0xFFFF, PALETTE << 8 | (t >> 16 & 15) << 4) for col in tiles for t in col)},
+       "tiles": ",".join("0x%X,0x%X" % (t & 0xFFFF, palette << 8 | (t >> 16 & 15) << 4) for col in tiles for t in col)},
         why="fairy shop: SOLD OUT stamps")
     for at in LOOP_SITES:
         rom.write(at + 2, code.to_bytes(4, "big"), expect=loop.to_bytes(4, "big"),

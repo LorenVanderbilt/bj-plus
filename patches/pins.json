@@ -50,7 +50,7 @@
   "default-name-blu": [["0x0D92F8", 40], ["0x0D9320", 40]],
   "text-pause": [["0x0D9348", 38]],
   "stage-wipe": [["0x0D9370", 8782], ["0x0DB5C0", 28], ["0x0DB5DC", 28]],
-  "sold-out-stamp": [["0x0DB5F8", 976]],
+  "sold-out-stamp": [["0x0DB5F8", 972]],
   "wheel-smooth": [["0x0DB9C8", 118]],
   "wheel-full": [["0x0DBA40", 164]],
   "title-banner": [["0x0DBAE4", 1806]],
@@ -85,7 +85,7 @@
   "spin-no-hurt": [["0x0DFA60", 32]],
   "throw-follow-linger": [["0x0DFA80", 42]],
   "mech-anim-speed": [["0x0DFAAC", 44]],
-  "one-up-popup": [["0x0DFAD8", 8], ["0x0DFAE0", 8], ["0x0DFAE8", 120]],
+  "one-up-popup": [["0x0DFAD8", 8], ["0x0EB514", 11], ["0x0DFAE8", 120]],
   "fruit-popup": [["0x0DFB60", 8], ["0x0DFB68", 8], ["0x0DFB70", 8], ["0x0E2CEE", 11], ["0x0DFB80", 206]],
   "cabbage-popup": [["0x0DFC4E", 8], ["0x0DFC5A", 8], ["0x0DFC64", 146]],
   "continue-restart": [["0x0DFCF8", 48]],
@@ -108,5 +108,6 @@
   "mech-gears-smooth": [["0x0EA8FA", 75], ["0x0EA946", 85], ["0x0EA99C", 20], ["0x0EA9B0", 215], ["0x0EAA88", 275], ["0x0EAB9C", 275], ["0x0EACB0", 245], ["0x0EADA6", 295], ["0x0EAECE", 100], ["0x0EAF32", 165], ["0x0EAFD8", 195], ["0x0EB09C", 200], ["0x0EB164", 45], ["0x0EB192", 15], ["0x0EB1A2", 225], ["0x0EB284", 200], ["0x0EB34C", 320]],
   "invincible-bulbs": [["0x0EB48C", 36]],
   "title-card-jingle": [["0x0EB4B0", 100]],
+  "sold-out-colours": [["0x0EB520", 64]],
   "two-player-prompt": [["0x0E5870", 88], ["0x0E58C8", 46]]
 }
