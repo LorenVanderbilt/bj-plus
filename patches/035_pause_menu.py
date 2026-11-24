@@ -19,7 +19,7 @@ DESCRIPTION = "The pause has a menu: RESUME / RESTART LEVEL / QUIT TO TITLE (Up 
 # which is empty during play. The bubble's black and golds (BUBBLE_COLOURS) are written in while the menu is up and
 # the palette is restored after.
 #
-# Under the menu, after a blank row, is the build's NOTE ("BETA 1" for the beta - beta-mark puts the same on the title),
+# Under the menu, after a blank row, is the build's NOTE ("BETA 2" for the beta - beta-mark puts the same on the title),
 # centred under PAUSE, so a copy passed around shows which build it is; the box is a row taller for it. NOTE = ""
 # leaves it out (and the box at 6 rows).
 #
@@ -38,7 +38,7 @@ PAUSE_WAS = 0x722C
 PAUSE_AT = 0x7000 + 18 * 32 + 12   # column 18 (was 17), row 12: centred over the menu
 MENU_ADDR = 0x7000 + 13 * 32 + 15   # column 13, row 15
 ITEMS = ["RESUME", "RESTART LEVEL", "QUIT TO TITLE"]
-NOTE = "BETA 1"
+NOTE = "BETA 2"
 WIDTH = 16
 NOTE_COL = 18 - 13             # NOTE's column in its line: PAUSE's (column 18)
 CURSOR = 0x10E816           # spare RAM: cursor (byte), last frame's buttons (byte), font base (word),

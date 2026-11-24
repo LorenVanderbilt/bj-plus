@@ -10,13 +10,7 @@ PLAYER_START_CALL = 0x947E   # jsr <title-menu's start_pressed> (in the BIOS's P
 SYSTEM_MODE = 0x10FD82       # BIOS: 0 the home console
 MENU_OPEN = 0x10E902         # title-menu's: the menu is open
 QUEUE_SOUND = 0xA27A         # the game's sound queue (d0 = command)
-START_SOUND = 0x7F           # Ya’hoy (docs/sfx_labels.csv)
-# Ya'hoy is a sample on the chip's ADPCM-A channel 4, and the driver sets its level (register 0x0C: L/R in the top 2
-# bits, level 0-31 below) from a byte in its data (read at Z80 0xD09A). It was 0xDD (both speakers, 29); a tad louder
-# (the user, 2026-11-23) is the top level, 31.
-YAHOY_LEVEL = 0xA447         # in the M1 ROM
-YAHOY_LOUDER = 0xDF
-
+START_SOUND = 0xC1           # Credit (docs/sfx_labels.csv; the user, 2026-11-24 - Ya'hoy, 0x7F, before)
 
 def apply(rom):
     assert rom.u16(PLAYER_START_CALL) == 0x4EB9
@@ -41,4 +35,3 @@ def apply(rom):
         why="title: a sound for Start")
     rom.write(PLAYER_START_CALL + 2, code.to_bytes(4, "big"), expect=call.to_bytes(4, "big"),
               why="PLAYER_START: a sound for Start on the title")
-    rom.write_sound(YAHOY_LEVEL, bytes([YAHOY_LOUDER]), expect=b"\xdd", why="Ya'hoy: at the top level")

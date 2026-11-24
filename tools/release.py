@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the release files from the last build: the web patcher, xdelta patches, and ready-to-copy packages.
 
-    python3 tools/release.py [--name bjplus-beta1] [--version "Beta 1"] [--publish]
+    python3 tools/release.py [--name bjplus-beta2] [--version "Beta 2"] [--publish]
 
 Run tools/hackbuild.py first. Everything goes in dist/<name>/ (git-ignored):
 
@@ -388,8 +388,8 @@ def build_package(pkg, built, dark_built, texts):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--name", default="bjplus-beta1")
-    ap.add_argument("--version", default="Beta 1")
+    ap.add_argument("--name", default="bjplus-beta2")
+    ap.add_argument("--version", default="Beta 2")
     ap.add_argument("--publish", action="store_true", help="also write this release's data into ../neogeo-patcher "
                     "(games/%s/patchdata.js), the live page's - only for a release going out" % GAME_ID)
     args = ap.parse_args()

@@ -8,7 +8,7 @@ menu, a cleaner HUD, a retranslated script, smoother scenery and a few new secre
 It's an update to the **home console (AES) experience** - that's the version it's made and tested for. Started in
 arcade (MVS) mode, it shows a message asking for AES mode instead of running.
 
-**Status: Beta 1.** Get it from the [itch.io page](https://powerwindows.itch.io/blues-journey-plus). Feedback welcome: open an issue here, or leave a
+**Status: Beta 2.** Get it from the [itch.io page](https://powerwindows.itch.io/blues-journey-plus). Feedback welcome: open an issue here, or leave a
 comment on the itch.io page.
 
 ## What's changed
