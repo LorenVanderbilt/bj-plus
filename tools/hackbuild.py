@@ -102,6 +102,11 @@ class Rom:
         self.patch = None            # the patch being applied, and the number of its blocks so far
         self.block = 0
         self.layout = []             # (patch, address, size) of every block placed, in order
+        # from_end: while set, new sprite tiles come from the far end of the AES set's added space and blocks go after
+        # everything pinned without taking a pin - so what a patch adds this way moves nobody else's tiles or code (a
+        # save's screen keeps showing the right tiles: hero-big-art's later poses). Frame numbers are handed out as
+        # ever (objects set theirs as they run, so a shift only shows for a moment in an old save).
+        self.from_end = False
         self.overflow = None         # where blocks that don't fit their pin go (after everything pinned)
 
     def u16(self, addr): return int.from_bytes(self.data[addr:addr + 2], "big")
@@ -156,6 +161,12 @@ class Rom:
         that's where it goes. With pins (a patch's blocks' addresses as of the last --pin) it goes at its pinned
         address if it fits there, else after everything pinned - so a patch that grows moves only itself, and save
         states (which hold return addresses into patch code) made before stay good everywhere else."""
+        if self.from_end and self.pins is not None:
+            addr = (self.overflow + align - 1) & ~(align - 1)
+            self.overflow = addr + size
+            if addr + size > len(self.data) or any(b != 0xFF for b in self.orig[addr:addr + size]):
+                raise SystemExit("out of free space in the program ROM")
+            return addr
         logical = (self.next_free + align - 1) & ~(align - 1)
         self.next_free = logical + size
         pin = self._pinned()
@@ -402,10 +413,17 @@ class Rom:
         pixels was added with share before, return that one instead (only for tiles nothing changes afterwards)."""
         if share:
             key = bytes(v for row in pixels for v in row)
-            shared = self.__dict__.setdefault("shared_tiles", {})
+            shared = self.__dict__.setdefault("shared_tiles_end" if self.from_end else "shared_tiles", {})
             if key not in shared:
                 shared[key] = self.add_sprite_tile(pixels, why)
             return shared[key]
+        if self.from_end:
+            if not self.aes_tiles:
+                raise SystemExit("out of the AES set's added sprite tiles")
+            n = self.aes_tiles.pop()
+            self.aes_tiles_used += 1
+            self.put_sprite_tile(n, pixels, why + " (AES set only)")
+            return n
         n = self.next_sprite_tile
         if n > SPRITE_FREE_END:
             if not self.tile_pool:

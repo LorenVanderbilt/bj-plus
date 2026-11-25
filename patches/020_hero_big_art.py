@@ -119,12 +119,23 @@ THROW_FOLLOW = 0x9C            # its ART is the follow-through, the last step of
                                # 0x9C was the lying-down throw's release, never seen in play. 0x94's ART is left
                                # out, since 0x94 / 0x98 draw the big swim poses (FRAME_SUBSTITUTES)
 THROW_ANIMS = [0x23, 0x24, 0x25, 0x26]
-ART_END, FRAMES_END = 0xB8C66, 0x3CB0   # where this patch's code and art always end (see the end of apply)
+ART_END, FRAMES_END = 0xB8CA6, 0x3CE0   # where this patch's code and art always end (see the end of apply; ART_END 64
+                                         # bytes and FRAMES_END 12 frames further on 2026-11-24, the fidget's later poses)
 HERO_UP_PX = 15
 OCARINA_FRAMES = [0x184, 0x188, 0x18C]
 SWIM_BIG = {0x178: 0x3C8, 0x17C: 0x3CC, 0x180: 0x3C8}   # small flipper swim frame -> the big frame it gets
 SWIM_FIXES = [0x3C8, 0x3CC, 0xBC8, 0xBCC]                # (player 1's, player 2's)
 FIDGET_ANIM = 0x2D
+# The fidget repeats its bob (140 144 148 148 144) three times; the user drew each round differently (2026-11-24,
+# art/hero_big/idle_sequence). The new poses are frames of their own, in small frame numbers the fidget doesn't use
+# (0x14C-0x164): FIDGET_STEPS gives a step of the animation (counting its frames from 0) its new frame, which shows
+# the step's original small frame (its definition and hitbox copied, player 2's too) - and, drawn big, the ART of its
+# own number (new frames after the rest of this patch's); its tiles and definitions from the far ends of the free
+# space (rom.from_end), so no other patch's tiles move. (Later patches' frame numbers do: an old save showing a
+# goal's bells shows them wrong until the goal is left - goal-bells-rock keeps its frames in RAM.)
+FIDGET_STEPS = {5: 0x154, 6: 0x15C, 7: 0x15C, 8: 0x158, 9: 0x14C, 11: 0x15C, 12: 0x160, 13: 0x158, 14: 0x150,
+                18: 0x158}
+HITBOXES = 0x64772            # frame number -> its hitbox (4 bytes)
 P2_FRAMES = 0x800                 # player 2's copies of the hero frames (the same art in player 2's palette)
 P2_COPIES = {}                    # frames made here -> their player 2 copy (when the palette differs)
 # Burning in lava (hero state 33) he flails in charred art: animation 0x31, frames 0x11C-0x128 in palette 0x5C,
@@ -516,7 +527,7 @@ def upscaled_pixels(rom, frame):
     return big, palette, (rom.data[p] + 1) * 3 // 2, (rom.data[p + 1] + 1) * 3 // 2
 
 
-def upscaled_frame(rom, frame):
+def upscaled_frame(rom, frame, number=None):
     """A new frame: `frame` drawn 1.5x as big - its ART if redrawn, else the 1.5x copy. The main block grows from its
     top left; whatever lies outside it becomes pieces again."""
     big, palette, cols, rows = upscaled_pixels(rom, frame)
@@ -531,10 +542,10 @@ def upscaled_frame(rom, frame):
                                                                  rows * 16 + 2 * MARGIN))
         big = {(x - MARGIN, y - MARGIN): v for y, row in enumerate(px) for x, v in enumerate(row) if v}
         what = "redrawn"
-    return frame_from_pixels(rom, big, palette, cols, rows, frame, what)
+    return frame_from_pixels(rom, big, palette, cols, rows, frame, what, number=number)
 
 
-def frame_from_pixels(rom, big, palette, main_cols, main_rows, frame, what, keep=None):
+def frame_from_pixels(rom, big, palette, main_cols, main_rows, frame, what, keep=None, number=None):
     """A new frame from {(x, y): colour} (x, y from the main block's top left): a main block of main_cols x
     main_rows tiles, whatever lies outside it as pieces; and its player 2 copy (as `frame`'s, in its palette).
     keep: {(column, row): an existing tile} used again where the cell's pixels are that tile's."""
@@ -556,9 +567,18 @@ def frame_from_pixels(rom, big, palette, main_cols, main_rows, frame, what, keep
             while rs and rs[0] == run[-1] + 1:
                 run.append(rs.pop(0))
             pieces.append((c * 8, -run[0] * 8, [new_tile((c, r)) for r in run]))
+    p2_palette = rom.data[rom.u32(hackbuild.FRAME_TABLE + frame + P2_FRAMES) + 3]
+    if number is not None:                    # defined in place: `number` and its player 2 frame (0x800 on, as the
+        for n, pal in ((number, palette), (number + P2_FRAMES, p2_palette)):   # drawing takes original frames')
+            body = bytearray(rom._frame_definition(out, pal, pieces))
+            body[2] = BURN_MODE
+            addr = rom.alloc(len(body))
+            rom.data[addr:addr + len(body)] = body
+            rom.write(hackbuild.FRAME_TABLE + n, addr.to_bytes(4, "big"),
+                      why="frame 0x%X: the big hero's frame 0x%X, %s, in place" % (n, frame, what))
+        return number
     n = rom.add_frame(out, palette, why="big hero: frame 0x%X, %s" % (frame, what), pieces=pieces)
     rom.data[rom.u32(hackbuild.FRAME_TABLE + n) + 2] = BURN_MODE
-    p2_palette = rom.data[rom.u32(hackbuild.FRAME_TABLE + frame + P2_FRAMES) + 3]
     if p2_palette != palette:                 # player 2's copy of the frame: the same art in its own palette
         m = rom.add_frame(out, p2_palette, why="big hero: frame 0x%X, %s, player 2" % (frame, what), pieces=pieces)
         rom.data[rom.u32(hackbuild.FRAME_TABLE + m) + 2] = BURN_MODE
@@ -638,6 +658,27 @@ def apply(rom):
 1:  rts
 """ % ROPE_HELD, "lottery ropes: note that they're there (for the big hero hanging on one)")
     red_boxes(rom, frame_map)
+    q, step = rom.u32(ANIM_TABLE + 4 * FIDGET_ANIM), 0      # the fidget's redrawn rounds: their own frames
+    while rom.u16(q) < 0xFFFE:
+        w = rom.u16(q)
+        if w >= 0x8000:
+            q += 4
+            continue
+        new = FIDGET_STEPS.get(step)
+        if new is not None:
+            base = w & 0x3FFC
+            assert new < NORMAL_FRAMES and base < NORMAL_FRAMES
+            rom.write(hackbuild.FRAME_TABLE + new, rom.data[hackbuild.FRAME_TABLE + base:hackbuild.FRAME_TABLE + base + 4],
+                      why="fidget step %d: frame 0x%X shows 0x%X's small art" % (step, new, base))
+            for off in (0, P2_FRAMES):
+                rom.write(HITBOXES + new + off, rom.data[HITBOXES + base + off:HITBOXES + base + off + 4],
+                          why="fidget step %d: frame 0x%X has 0x%X's hitbox" % (step, new + off, base + off))
+            rom.write(hackbuild.FRAME_TABLE + new + P2_FRAMES,
+                      rom.data[hackbuild.FRAME_TABLE + base + P2_FRAMES:hackbuild.FRAME_TABLE + base + P2_FRAMES + 4],
+                      why="fidget step %d: frame 0x%X shows 0x%X's small art" % (step, new + P2_FRAMES, base + P2_FRAMES))
+            rom.write(q, (new | w & 3).to_bytes(2, "big"), why="fidget step %d: frame 0x%X (its own pose)" % (step, new))
+        q += 2
+        step += 1
     fidget, q = [], rom.u32(ANIM_TABLE + 4 * FIDGET_ANIM)
     while rom.u16(q) < 0xFFFE:
         w = rom.u16(q)
@@ -651,8 +692,10 @@ def apply(rom):
                   why="big flipper swim frame 0x%X: its palette switch on a tile, not a stray one" % frame)
     for small, big in SWIM_BIG.items():
         frame_map[small] = big
+    later = [f for f in fidget if f in FIDGET_STEPS.values()]
     for f in OCARINA_FRAMES + fidget:
-        frame_map[f] = upscaled_frame(rom, f)
+        if f not in later:
+            frame_map[f] = upscaled_frame(rom, f)
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     drawn = {}                                # the throws: the redrawn ones
     for f, art in THROW_ART.items():
@@ -685,6 +728,10 @@ def apply(rom):
             if w not in burned:
                 burned[w] = upscaled_frame(rom, w)
             i += 1
+    rom.from_end = True                       # the fidget's later poses, after the rest: their tiles and definitions
+    for f in later:                           # from the far ends (no other patch's tiles move); frames numbered last
+        frame_map[f] = upscaled_frame(rom, f)
+    rom.from_end = False
     offs, off = [], 0
     for row in rows:
         offs.append(off)
