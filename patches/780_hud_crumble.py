@@ -33,7 +33,8 @@ JITTER = 4                     # frames a column may be early or late
 BLANK_CELL = 0x0520            # hud's blank
 FRAME_COUNT, NEXT = 0x10E8D0, 0x10E8D2     # spare RAM: the step (0 = not crumbling), the next cell's entry (long)
 FLECKS, FLECK_COUNT = 0x10E700, 32         # spare RAM to 0x10E7FF, otherwise only used by hero-big-art's debug marks
-FLECK_SLOT = 300               # first sprite slot for the flecks
+FLECK_SLOT = 322               # first sprite slot for the flecks (above pause-menu's box; sharing 352-353 with
+                               # sold-out-stamp's stamps, never at once: one's at a goal, the other in a shop)
 PALETTE = 5                    # the HUD font's: 1 white, 2-4 light greys, 12-15 dark greys
 SPECK = [[1, 2], [2, 3]]       # a 2x2 speck in palette 5's whites
 DARK = {1: 15, 2: 14, 3: 12}   # the dark greys used instead on a light level

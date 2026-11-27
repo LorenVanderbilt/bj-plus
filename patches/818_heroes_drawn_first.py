@@ -38,6 +38,14 @@ DESCRIPTION = "The heroes are drawn first each frame, so their sprites are writt
 # Likewise drown-in-front's step after each object (AFTER_OBJECT): it only notes a burning hero's sprites, so the
 # game's own instructions are back there too, and `one` returns through drown-in-front's step instead (hero-big-art's
 # two uses of the loop's return address, BIG_RETURN, now name that step: its big frames are drawn only through `one`).
+#
+# Out of room (2026-11-24): an object wider than the sprites left before a pass's limit sent the game to the group's
+# end (OUT_OF_ROOM) from inside the loop, which then went on with the next object - after the end's clearing had
+# set the sprite counter to 0 (it clears with d1). The game's own groups never ran out, but the before part, with
+# HEROES_FROM held down by CEILING, does when the goal's bells crowd in ahead of Blue (the user's goal_vanish): the
+# next object went to sprites 0-3 and the pass's end, at 4, had everything from there round to sprite 4 cleared -
+# the level's layers gone for the frame. Now such an object is just skipped (an rts back into the loop), as the
+# loop's step after an object expects; narrower ones after it may still fit.
 GROUP_START = 0xA3BC         # jsr <drown-in-front's grp_start> - the drawing loop, starting a group (a0 = its
                              # descriptor + 8, d2 / d0 its list's first / last entry, d1 its first sprite)
 DRAW_GROUP = 0xA3AA          # the drawing loop, from a0 = a group descriptor (list's first and last entry, first
@@ -51,7 +59,11 @@ RAM = 0x10D5C0               # spare RAM: +0 the heroes' descriptor, +10 the bef
 HERO_DESC, BEFORE_DESC = RAM, RAM + 10   # last frame at +8), +20 HEROES_FROM last frame (0: not split), +22 the
 OLD_FROM, HS, HE, START, END, FIRST = (RAM + 20, RAM + 22, RAM + 24,   # heroes' first and last entry, +26 / +28
                                        RAM + 26, RAM + 28, RAM + 30)   # the list's, +30 the group's first sprite
-HERO_ROOM = 12               # sprites for the heroes' run, used or not (Blue's big art: 3-6 columns)
+HERO_ROOM = 12               # sprites for the heroes' run, used or not (Blue's big art: 3-6 columns), with two players
+ONE_ROOM = 6                 # ... with one: player 2's hero not drawn for P2_HOLD frames (ROOM: this frame's)
+P2_HOLD = 600
+SLACK = 2                    # sprites the after part may grow by from frame to frame before it reaches CEILING
+DROP = 6                     # pushed down by CEILING, HEROES_FROM goes this much further (not into the before part)
 MARGIN = 16                  # sprites the objects before the heroes may grow by before HEROES_FROM moves
 DRAW_SITE = 0xA428           # in the drawing routine: hero-big-art's jsr <its draw hook> ; nop - the game's own
 GAME_DRAW = bytes.fromhex("36280008 2A733000".replace(" ", ""))   # move.w 8(a0),d3 ; move.l (a3,d3.w),a5
@@ -64,12 +76,19 @@ CARRYING = [0x107004, 0x107404]   # a byte per player: carrying an enemy
 RED_OBJ = 0x10EA50           # hero-big-art: the object noted as Red (a long; 0 = none)
 DROWN_START = 0x10EB8E       # drown-in-front's RAM+14: where the object being drawn starts (its lava cover's)
 RED_HOLD = 30                # frames after an object other than a hero took a player 2 frame
+P2_DRAWN = 0x1040A8          # player 2's hero's drawn byte (+0x28)
 RAM2 = 0x10D5B0              # more spare RAM: +0 a word, `one`'s end-last-frame (nothing to clear), +2 Red seen
 ONE_PREV, RED_SEEN, FLAGS = RAM2, RAM2 + 2, RAM2 + 3   # (a countdown byte), +3 this frame: bit 0 Red may be about,
                                                        # bit 1 a hero carries an enemy (now or last frame), bit 2
                                                        # one does now
-CEILING = 300                # the group stays below this: sprites from 300 are other code's (pause-menu's box,
-                             # the goal's pieces, sold-out-stamp's stamps), which the game's own group never reached
+ROOM, P2_SEEN = RAM2 + 4, RAM2 + 6   # words: the heroes' room this frame; frames left counting player 2 as playing
+OUT_OF_ROOM = 0xA440         # the drawing routine: bcs <the group's end> when an object is wider than the room left
+OBJECT_DONE = 0xA424         # an rts: back into the loop, for the next object
+CEILING = 312                # the group stays below this: sprites from 312 are other code's (pause-menu's box,
+                             # hud-crumble's flecks, sold-out-stamp's stamps). It was 300, but a goal's crowd (the
+                             # bells, the rings, Blue, a few enemies: about 96 sprites from 200) then didn't fit with the
+                             # heroes' room and the gap: HEROES_FROM was pushed about nearly every frame, and Blue and
+                             # the top bell flickered (the user's goal_vanish, 2026-11-24)
 
 
 def apply(rom):
@@ -159,7 +178,19 @@ def apply(rom):
     bne 12f
     move.w %%d4,%%d7
     bra 11b
-12: move.w %%d3,0x%(hs)X
+12: move.w #%(one_room)d,%%d6          | the heroes' room: two heroes' while player 2 was drawn lately
+    move.w 0x%(p2_seen)X,%%d5
+    beq 120f
+    cmpi.w #%(p2_hold)d,%%d5            | (more: not set yet)
+    bhi 120f
+    subq.w #1,0x%(p2_seen)X
+    move.w #%(hero_room)d,%%d6
+120:tst.b 0x%(p2_drawn)X
+    beq 121f
+    move.w #%(p2_hold)d,0x%(p2_seen)X
+    move.w #%(hero_room)d,%%d6
+121:move.w %%d6,0x%(room)X
+    move.w %%d3,0x%(hs)X
     move.w %%d7,0x%(he)X
     move.w %%d2,0x%(start)X
     move.w %%d0,0x%(end)X
@@ -183,13 +214,14 @@ def apply(rom):
 | d6 HEROES_FROM: as last frame while the before part still fits under it; else the before part's end last frame
 | + MARGIN, room left above, not below the group's first
 | d7: as high as it may go - the group ending below CEILING, given what the after part used last frame
-16: move.w #%(ceiling)d-%(hero_room)d-8,%%d7
+16: move.w #%(ceiling)d-%(slack)d,%%d7
+    sub.w 0x%(room)X,%%d7
     move.w 0x%(old_from)X,%%d6
     cmp.w %%d1,%%d6
     bcs 160f                            | (not set: worked out afresh)
     move.w %%d4,%%d0
     sub.w %%d6,%%d0
-    subi.w #%(hero_room)d,%%d0
+    sub.w 0x%(room)X,%%d0
     ble 151f
     sub.w %%d0,%%d7
 151:cmp.w %%d7,%%d6
@@ -201,6 +233,15 @@ def apply(rom):
 160:move.w %%d3,%%d6
     addi.w #%(margin)d,%%d6
     cmp.w %%d7,%%d6
+    ble 17f
+    move.w %%d7,%%d6                    | held down by CEILING: DROP further, so it needn't move again each frame as
+    subi.w #%(drop)d,%%d6               | the after part changes, but not within 4 of the before part's end
+    move.w %%d3,%%d0
+    addq.w #4,%%d0
+    cmp.w %%d0,%%d6
+    bge 161f
+    move.w %%d0,%%d6
+161:cmp.w %%d7,%%d6
     ble 17f
     move.w %%d7,%%d6
 17: cmp.w %%d1,%%d6
@@ -220,7 +261,7 @@ def apply(rom):
     move.w %%d6,0x%(old_from)X
 | the heroes, from HEROES_FROM, one at a time through hero-big-art's hook; then the rest of their room cleared
     move.w %%d6,%%d1
-    addi.w #%(hero_room)d,%%d6
+    add.w 0x%(room)X,%%d6
     move.w %%d6,0x%(limit)X(%%a6)
     move.w %%d6,0x%(hero_desc)X+8
     move.w 0x%(hs)X,%%d2
@@ -252,7 +293,7 @@ def apply(rom):
 | what's after them: the game's own pass, after the heroes' HERO_ROOM
 22: move.w 0x%(front)X+6,0x%(limit)X(%%a6)
     move.w 0x%(old_from)X,%%d1
-    addi.w #%(hero_room)d,%%d1
+    add.w 0x%(room)X,%%d1
     move.w 0x%(end)X,%%d0
     move.w %%d0,0x%(end_word)X(%%a6)
     move.w 0x%(he)X,%%d2
@@ -312,7 +353,8 @@ one:
 82: moveq #1,%%d5
 99: rts
 """ % {"before": before, "front": FRONT, "list": LIST, "h1": HEROES[0], "h2": HEROES[1],
-       "hero_room": HERO_ROOM, "hero_desc": HERO_DESC, "before_desc": BEFORE_DESC, "old_from": OLD_FROM, "hs": HS, "he": HE,
+       "hero_room": HERO_ROOM, "one_room": ONE_ROOM, "room": ROOM, "p2_seen": P2_SEEN, "p2_drawn": P2_DRAWN,
+       "p2_hold": P2_HOLD, "slack": SLACK, "drop": DROP, "hero_desc": HERO_DESC, "before_desc": BEFORE_DESC, "old_from": OLD_FROM, "hs": HS, "he": HE,
        "start": START, "end": END, "first": FIRST, "margin": MARGIN, "ceiling": CEILING, "draw": DRAW_GROUP,
        "group_end": GROUP_END, "limit": 662, "prev": 668, "end_word": 658, "count": 656,
        "flags": FLAGS, "carry1": CARRYING[0], "carry2": CARRYING[1], "red_obj": RED_OBJ, "red_seen": RED_SEEN,
@@ -325,6 +367,9 @@ one:
               why="drawing: the game's own instructions back (hero-big-art's hook only for the objects that need it)")
     rom.write(AFTER_OBJECT, GAME_AFTER, expect=bytes(rom.data[AFTER_OBJECT:AFTER_OBJECT + 8]),
               why="drawing loop: the game's own step after each object back (drown-in-front's only through `one`)")
+    rom.write(OUT_OF_ROOM, bytes([0x65, (OBJECT_DONE - OUT_OF_ROOM - 2) & 0xFF]), expect=bytes.fromhex("65C4"),
+              why="drawing: an object with no room left skipped (not the group's end mid-loop)")
+    assert rom.u16(OBJECT_DONE) == 0x4E75
     for pat in BIG_RETURN:
         at = bytes(rom.data).find(pat)
         assert at > 0 and bytes(rom.data).find(pat, at + 1) < 0, pat.hex()

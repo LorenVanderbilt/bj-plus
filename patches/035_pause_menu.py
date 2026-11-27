@@ -50,7 +50,7 @@ PALETTE_SAVE = 0x10E830
 P1_NOW = 0x10FD96
 BUTTONS = 0x10FDAC          # bit 1 = player 1's Select
 BUBBLE_TILES = (0x58D9, 0x58D7, 0x58DA, 0x58D6)   # from frame 0x345C: corner, left side, top, fill
-SLOT, COLS, ROWS = 300, 10, 7 if NOTE else 6
+SLOT, COLS, ROWS = 312, 10, 7 if NOTE else 6   # (312: above heroes-drawn-first's CEILING)
 X, Y = 86, 64               # screen pixels; the outline is 6 px in from the tiles' left and 8 down from their top
 PALETTE = 0x7E
 BUBBLE_COLOURS = {3: 0x7FD4, 4: 0x4FB1, 15: 0x0000}   # the bubble's light gold, gold and black

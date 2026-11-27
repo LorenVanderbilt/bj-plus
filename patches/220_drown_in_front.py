@@ -24,10 +24,19 @@ DESCRIPTION = "Drowning: the hero sinks into the water in front of it (the water
 # after each object), and the same cover goes over them from LAVA_LINE px below where he was when the state began,
 # so the lava surface swallows him.
 #
-# Beside a wall or cliff in the same layer as the liquid, the cover only copies tiles in the liquid's palettes (those
-# under his middle, from the line down; others become a blank tile), and he's eased sideways 2 px a frame until his
-# sprites are all over the liquid at the line. The big art is wider than the original and would otherwise hang over
-# the wall and look as if it were falling into it.
+# Beside a wall or cliff in the same layer as the liquid, the cover copies it too, so below the line the wall is drawn
+# over him as the liquid is (the big art is wider than the original and hung over it). (Until 2026-11-24 the cover
+# left the wall out and he was pushed sideways off it instead - unnatural, and turned round he was pulled into the
+# cliff; the push's code is still there, unreached. Geysers keep the liquid-only cover.) Above the line, up to
+# ABOVE_ROWS rows from his top, the cover copies only solid ground (collision not 0 nor a liquid's), so a wall or
+# block beside him is drawn over the part of him that overhangs it (the user, 2026-11-26).
+#
+# In Mechanical City the acid in front of a shaft or pillar going down into it is drawn as objects; the layer's
+# tiles there are the shaft's, which the cover would copy over the acid. Below the line a shaft's tile (palette
+# SHAFT_PALETTE) is drawn as the acid's tile two columns along at the same height instead (the acid's tiles repeat
+# every two columns). (Copying the acid objects themselves needed a search of the sprites each frame: too slow,
+# and it lost them as they were renumbered.)
+
 DRAW_BEHIND_CALL = 0x1180A   # jsr 0xA3A0 - the behind group (after the front group, 0x11804)
 DRAW_BEHIND = 0xA3A0
 DROWN_CODE = 0x3DE90         # the sinking hero
@@ -41,7 +50,8 @@ BUBBLE_UP = 12               # geyser-foam's bubbles are drawn this many px abov
 POOL_DOWN = 12               # px the sinking hero and splash are drawn lower in a flat pool (after the cover)
 SPLASH_UP = 10               # ... the splash that much less (2 px lower in all)
 WATER_LINE = 40              # px below the sinking hero's first sprite y
-COVER_ROWS = 5               # tile rows of cover under the line (80 px: more than the hero's height)
+COVER_ROWS = 8               # tile rows of cover under the line (128 px: to the screen's bottom from a line as high
+                             # as y 96 - at 5 (80 px) a hero sinking off the bottom showed below it, in lava)
 LAVA_LINE = 40               # the same for a hero burning in lava (state 33): px below his first y in that state
 FRAME = 0x100207
 RAM = 0x10EB80               # +0 2 entries (object offset word, first y word), +8 a byte: entries seen this frame,
@@ -62,6 +72,14 @@ BURNING = RAM + 16           # a byte: a hero burning in lava / sinking in acid 
 APPLIED = RAM + 118           # 2 bytes, per entry: a burning hero's shift added as he was drawn (see shift_now)
 STRIPS = 0x10ED00             # 64 x 8 bytes: the front layer's strips, read once a frame for the cover (see strips)
 FULL = 0x10EF60              # up to 24 x (sprite, y, x) words, then -1: the full-height strips among them (see strips)
+HERO_TOP = 0x10EFFE           # a word: the covered hero's top (y) this cover
+ABOVE = 0x10D5B8              # a word: rows of this strip's cover still above the line
+ABOVE_ROWS = 4               # at most this many rows above the line
+ACID_AREAS = (0x11, 0x12, 0x1C)   # Mechanical City's areas with acid pits (AREA, 0x103005) ...
+ACID_PALETTE = 0x98          # ... the acid's palette in them, and a shaft's going down into it: below the line
+PISTON_PALETTE = 0x8E        # Mechanical City's pistons' bodies (the layer's tiles; their heads are objects)
+SHAFT_PALETTE = 0xB5         # the cover draws the acid two columns along instead (see pass 2)
+NB_SPR, NB_Y = 0x10EFF4, 0x10EFF6   # words: that strip (0: none, -1: not looked for yet) and its y
 HIDE = 0x10EF00              # up to 16 x (object long, draw byte, pad): objects hidden from the behind group's drawing
 GROUP_START = 0xA3BC         # lea 0x3C0002,a2 - the drawing loop, starting a group (d1 = its first sprite)
 OBJECT_DONE = 0xA3FE         # move.w 656(a6),d0 ; dbf d0,0xA3D8 - the drawing loop, after each object
@@ -217,6 +235,8 @@ post:
 20: tst.b 4(%a1)                   | this player's hero drawn burning this frame?
     beq 21f
     clr.b 4(%a1)
+    tst.w 8(%a0)                     | (sinking in acid his object is frame 0, nothing - the sinking copy is
+    beq 21f                          | covered as in water; covering it too made the frame too long)
     move.w %d1,%d0
     add.w #8,%d0
     cmp.w 0x2E6(%a6),%d0
@@ -531,6 +551,143 @@ strip_at:
     move.l (%sp)+,%a0
     rts
 
+| the behind group's sprites (its first to its end this frame) across the hero (d3..d4) copied to sprites from d1
+| on, their rows from his top (HERO_TOP) down to the line (d5); d1 moves past them (registers but d1/d3-d5 used)
+behind_over:
+    move.w 0x2F4(%a6),%d2
+    moveq #0,%d7                     | d7 x, a3 y, a5 height of the sprite (a sticky one's from its chain's first)
+1:  cmp.w 0x2F8(%a6),%d2
+    bcc 9f
+    move.w %d1,%d0
+    cmp.w 0x2E6(%a6),%d0
+    bcc 9f
+    move.w %d2,%d0
+    add.w #0x8200,%d0
+    bsr vread
+    btst #6,%d0
+    beq 2f
+    add.w #16,%d7
+    and.w #511,%d7
+    bra 3f
+2:  move.w %d0,%a5
+    lsr.w #7,%d0
+    neg.w %d0
+    add.w #496,%d0
+    and.w #511,%d0
+    move.w %d0,%a3
+    move.w %d2,%d0
+    add.w #0x8400,%d0
+    bsr vread
+    lsr.w #7,%d0
+    move.w %d0,%d7
+3:  move.w %a5,%d6                   | drawn, unshrunk, across him?
+    and.w #63,%d6
+    beq 8f
+    cmp.w #32,%d6
+    bhi 8f
+    move.w %d7,%d0
+    add.w #16,%d0
+    cmp.w %d3,%d0
+    bls 8f
+    cmp.w %d4,%d7
+    bcc 8f
+    move.w %d2,%d0
+    add.w #0x8000,%d0
+    bsr vread
+    and.w #0x0FFF,%d0
+    cmp.w #0x0FFF,%d0
+    bne 8f
+    move.w HERO_TOP,%d0              | its rows from the first wholly below his top to the line's (a0: the first,
+    sub.w %a3,%d0                    | d6: how many) - the layer's cover starts at the row his top is in, so these
+    and.w #511,%d0                   | always lie under it (from the row his top was in, a piston's rod showed over
+    add.w #15,%d0                    | its body above the layer's cover, blinking as it moved, the user, 2026-11-26)
+    lsr.w #4,%d0
+    move.w %d0,%a0
+    move.w %d5,%d0
+    sub.w %a3,%d0
+    and.w #511,%d0
+    add.w #15,%d0
+    lsr.w #4,%d0
+    cmp.w %d6,%d0
+    bls 4f
+    move.w %d6,%d0
+4:  move.w %d0,%d6
+    sub.w %a0,%d6
+    ble 8f
+    movem.l %d2-%d4/%d7/%a3/%a5,-(%sp)
+    move.w %d2,%d0                   | tiles: its rows a0.. -> sprite d1's 0..
+    lsl.w #6,%d0
+    add.w %a0,%d0
+    add.w %a0,%d0
+    move.w %d0,%a2
+    move.w %d1,%d0
+    lsl.w #6,%d0
+    move.w %d0,%a1
+    move.w %d6,%d3
+    subq.w #1,%d3
+5:  move.w %a2,%d0
+    bsr vread
+    move.w %d0,%d4
+    move.w %a2,%d0
+    addq.w #1,%d0
+    bsr vread
+    move.w %a1,0x3C0000
+    move.w %d4,0x3C0002
+    move.w %d0,0x3C0002
+    addq.w #2,%a2
+    addq.w #2,%a1
+    dbf %d3,5b
+    move.w %d1,%d0                   | unshrunk; y = its + 16 * a0; x
+    add.w #0x8000,%d0
+    move.w %d0,0x3C0000
+    move.w #0x0FFF,0x3C0002
+    move.w %a0,%d0
+    lsl.w #4,%d0
+    add.w %a3,%d0
+    move.w #496,%d4
+    sub.w %d0,%d4
+    and.w #511,%d4
+    lsl.w #7,%d4
+    or.w %d6,%d4
+    move.w %d1,%d0
+    add.w #0x8200,%d0
+    move.w %d0,0x3C0000
+    move.w %d4,0x3C0002
+    move.w %d7,%d0
+    lsl.w #7,%d0
+    move.w %d1,%d4
+    add.w #0x8400,%d4
+    move.w %d4,0x3C0000
+    move.w %d0,0x3C0002
+    movem.l (%sp)+,%d2-%d4/%d7/%a3/%a5
+    addq.w #1,%d1
+8:  addq.w #1,%d2
+    bra 1b
+9:  rts
+
+| the strip at x d0 (the table's) -> d0 its sprite, a0 its entry; d0 -1 (N set) if none
+strip_x:
+    movem.l %d1-%d2,-(%sp)
+    and.w #511,%d0
+    move.w %d0,%d1
+    lea STRIPS,%a0
+    move.w 0x246(%a6),%d2
+1:  cmp.w 0x2E4(%a6),%d2
+    bcc 2f
+    cmp.l #STRIPS+8*64,%a0
+    bcc 2f
+    cmp.w 4(%a0),%d1
+    beq 3f
+    addq.l #8,%a0
+    addq.w #1,%d2
+    bra 1b
+2:  moveq #-1,%d0
+    bra 4f
+3:  move.w %d2,%d0
+4:  movem.l (%sp)+,%d1-%d2
+    tst.w %d0
+    rts
+
 | a geyser (a0; its sprites d6..d1-1): the water drawn again over its foot, from GEYSER_ROWS tile rows below the
 | water's surface under its middle - so it spouts from inside the water. Then pass 2 of the cover (d3..d4 its x
 | range, d5 the line, RAM+28 the water's palettes; d1 moves past the cover's sprites).
@@ -735,6 +892,7 @@ cover:
     add.w #496,%d0
     and.w #511,%d0
     move.w %d0,%d5
+    move.w %d0,HERO_TOP              | (his top now, for the rows above the line)
     move.l %a0,%d0                   | its entry: the first y seen
     sub.l #0x100000,%d0
     lea RAM,%a1
@@ -991,10 +1149,12 @@ cover:
 49: | the shift that keeps him over the liquid (not over a wall or cliff beside it), eased 2 px a frame - its target
     | worked out once per sinking (RAM+108 + entry: 0x8000 = not yet): recomputed every frame it flipped while he
     | hopped about in a burning liquid, and he zigzagged across the screen
+    | - and it only ever grows, away from the wall: his sinking frames differ in width, and worked out on a narrow
+    | one it left a wider one hanging over the cliff
     lea RAM+108,%a0
     add.w RAM+34,%a0
-    cmp.w #-0x8000,(%a0)
-    bne 54f
+    moveq #0,%d0                     | (no push now: the cover draws the wall over him instead - a push pulled him
+    bra 55f                          | into the cliff when he turned round before going under)
     move.w RAM+40,%d0
     sub.w %d3,%d0
     bgt 55f
@@ -1004,23 +1164,33 @@ cover:
     neg.w %d0
     bra 55f
 51: moveq #0,%d0
-55: move.w %d0,(%a0)
+55: cmp.w #-0x8000,(%a0)
+    beq 57f
+    tst.w (%a0)                      | grows only: from zero either way, then further from zero the same way
+    beq 57f
+    bmi 58f
+    cmp.w (%a0),%d0
+    ble 54f
+    bra 57f
+58: cmp.w (%a0),%d0
+    bge 54f
+57: move.w %d0,(%a0)
 54: move.w (%a0),%d0
-50: lea RAM+36,%a0
-    add.w RAM+34,%a0
+50: lea RAM+36,%a0                 | eased out: a quarter of the way left each frame (at least 1 px) - it drifts and
+    add.w RAM+34,%a0                 | settles, as if the water carried him (2 px a frame then a stop felt pushed)
     move.w (%a0),%d2
+    move.w %d1,-(%sp)                | (d1 is in use below)
+    move.w %d0,%d1
+    sub.w %d2,%d1
+    beq 52f
+    asr.w #2,%d1
+    bne 51f
+    moveq #1,%d1
     cmp.w %d2,%d0
-    beq 53f
-    blt 52f
-    addq.w #2,%d2
-    cmp.w %d2,%d0
-    bge 53f
-    move.w %d0,%d2
-    bra 53f
-52: subq.w #2,%d2
-    cmp.w %d2,%d0
-    ble 53f
-    move.w %d0,%d2
+    bgt 51f
+    moveq #-1,%d1
+51: add.w %d1,%d2
+52: move.w (%sp)+,%d1
 53: move.w %d2,(%a0)                 | d2 = the shift now: move his sprites (each chain's x) by it
     move.w RAM+34,%d0                | a burning hero's was added as he was drawn - see shift_now: not again
     lsr.w #1,%d0
@@ -1057,6 +1227,17 @@ cover:
     bra 54b
 59:
 pass2:
+    tst.b RAM+116                    | a hero in the acid's areas: the behind group's sprites across him first, from
+    bne 1f                           | his top to the line (Mechanical City's pistons: behind the layer, as he was
+    move.b 0x3005(%a6),%d0           | before drown-in-front drew him in front of it - he hung over them, the user,
+    cmp.b #ACID_AREA1,%d0            | 2026-11-26)
+    beq 2f
+    cmp.b #ACID_AREA2,%d0
+    beq 2f
+    cmp.b #ACID_AREA3,%d0
+    bne 1f
+2:  bsr behind_over
+1:
     | pass 2: the front layer's strips (from sprite word 0x246 up to the front group's first sprite)
     lea FULL,%a4                     | only the full-height ones: the list made with the table
     moveq #0,%d0
@@ -1084,7 +1265,39 @@ pass2:
     cmp.w RAM+92,%d4
     bls 13f
     move.w RAM+92,%d4                | d4 = rows (COVER_ROWS, or GEYSER_COVER_ROWS)
-13: | tiles: strip rows r0.. -> cover rows 0..
+13: clr.w ABOVE                      | a hero: from his top's row, up to ABOVE_ROWS rows above the line too, where
+    tst.b RAM+116                    | only solid ground is copied - beside a wall or block he hung over its face
+    bne 12f                          | (the user, 2026-11-26)
+    move.w HERO_TOP,%d0
+    sub.w %d6,%d0
+    and.w #511,%d0
+    lsr.w #4,%d0                     | his top's row
+    neg.w %d0
+    add.w %d3,%d0                    | rows above the line's
+    ble 12f
+    cmp.w #ABOVE_ROWS,%d0
+    bls 11f
+    moveq #ABOVE_ROWS,%d0
+11: move.w %d0,ABOVE
+    sub.w %d0,%d3
+    add.w %d0,%d4
+    moveq #32,%d0
+    sub.w %d3,%d0
+    cmp.w %d0,%d4
+    bls 12f
+    move.w %d0,%d4
+12: clr.w NB_SPR                     | in the acid's areas: a strip of the acid two columns along (left, else right) -
+    tst.b RAM+116                    | a shaft's tiles below the line are drawn as the acid there instead (the acid
+    bne 79f                          | over a shaft is objects, the layer's tiles there the shaft's: copied, the
+    move.b 0x3005(%a6),%d0           | shaft showed through, the user, 2026-11-26; the acid's tiles repeat every
+    cmp.b #ACID_AREA1,%d0            | two columns). It's looked for at this strip's first shaft tile (most strips
+    beq 78f                          | have none: looking for each made the frame too long)
+    cmp.b #ACID_AREA2,%d0
+    beq 78f
+    cmp.b #ACID_AREA3,%d0
+    bne 79f
+78: move.w #-1,NB_SPR
+79: | tiles: strip rows r0.. -> cover rows 0..
     move.w %d4,%d5
     subq.w #1,%d5
     move.w %d2,%d0                   | the strip's tile words start at sprite * 64 + 2 * r0
@@ -1095,14 +1308,94 @@ pass2:
     move.w %d1,%d0
     lsl.w #6,%d0
     move.w %d0,%a3
-14: move.w %a5,%d0
-    bsr vread
-    move.w %d0,%a2
-    move.w %a5,%d0
-    addq.w #1,%d0
+14: move.w %a5,%d0                   | the attributes first (above the line, a cell that isn't solid needn't have
+    addq.w #1,%d0                    | its tile read)
     bsr vread
     move.w %d0,%a1
-    lsr.w #8,%d0                     | the liquid's palette? else a blank tile (he stays in front of it)
+    tst.w ABOVE                      | above the line: solid ground only (collision not 0, nor the liquids' 6, 12,
+    beq 16f                          | 15) - and Mechanical City's pistons (their bodies are the layer's, with no
+    subq.w #1,ABOVE                  | collision: he hung over them, the user, 2026-11-26)
+    move.w %d0,-(%sp)
+    lsr.w #8,%d0
+    cmp.w #PISTON_PALETTE,%d0
+    movem.w (%sp)+,%d0               | (flags kept)
+    beq 18f
+    lsr.w #4,%d0
+    and.w #15,%d0
+    beq 17f
+    cmp.w #6,%d0
+    beq 17f
+    cmp.w #12,%d0
+    beq 17f
+    cmp.w #15,%d0
+    beq 17f
+18: move.w %a5,%d0
+    bsr vread
+    move.w %d0,%a2
+    bra 15f
+17: move.w #BLANK_TILE,%a2
+    move.w #0,%a1
+    bra 15f
+16: move.w %a5,%d0
+    bsr vread
+    move.w %d0,%a2
+    move.w %a1,%d0
+    tst.b RAM+116                    | a hero (the first round): every tile - a wall or cliff beside the liquid is
+    bne 75f                          | drawn over him below the line too (the user, 2026-11-24: no push sideways)
+    tst.w NB_SPR                     | ... but a shaft's tile in the acid: the acid's two columns along
+    beq 15f
+    lsr.w #8,%d0
+    cmp.w #SHAFT_PALETTE,%d0
+    bne 15f
+    tst.w NB_SPR                     | (that strip found now, at this strip's first shaft tile)
+    bpl 74f
+    clr.w NB_SPR
+    move.l %a0,-(%sp)
+    move.w %d7,%d0
+    sub.w #32,%d0
+    bsr strip_x
+    bpl 73f
+    move.w %d7,%d0
+    add.w #32,%d0
+    bsr strip_x
+    bmi 72f
+73: move.w %d0,NB_SPR
+    move.w 2(%a0),NB_Y
+72: move.l (%sp)+,%a0
+    tst.w NB_SPR
+    beq 15f
+74: move.w %d1,-(%sp)
+    move.w %a5,%d0                   | this row's y -> that strip's row there
+    move.w %d2,%d1
+    lsl.w #6,%d1
+    sub.w %d1,%d0
+    lsr.w #1,%d0
+    lsl.w #4,%d0
+    add.w %d6,%d0
+    sub.w NB_Y,%d0
+    and.w #511,%d0
+    lsr.w #4,%d0
+    cmp.w #32,%d0
+    bcc 76f
+    move.w NB_SPR,%d1
+    lsl.w #6,%d1
+    add.w %d0,%d1
+    add.w %d0,%d1
+    move.w %d1,%d0
+    addq.w #1,%d0
+    bsr vread
+    move.w %d0,%a0
+    lsr.w #8,%d0
+    cmp.w #ACID_PALETTE,%d0
+    bne 76f
+    move.w %d1,%d0
+    bsr vread
+    move.w %d0,%a2
+    move.w %a0,%a1
+76: move.w (%sp)+,%d1
+    bra 15f
+75:
+    lsr.w #8,%d0                     | a geyser: the liquid's palette? else a blank tile (it stays in front of it)
     lea RAM+28,%a0
     cmp.b (%a0)+,%d0
     beq 15f
@@ -1171,6 +1464,18 @@ pass2:
         "STRIPS": "0x%X" % STRIPS,
         "FULL": "0x%X" % FULL,
         "HIDE": "0x%X" % HIDE,
+        "HERO_TOP": "0x%X" % HERO_TOP,
+        "ABOVE_ROWS": str(ABOVE_ROWS),
+        "ABOVE": "0x%X" % ABOVE,
+
+        "ACID_AREA1": "0x%X" % ACID_AREAS[0],
+        "ACID_AREA2": "0x%X" % ACID_AREAS[1],
+        "ACID_AREA3": "0x%X" % ACID_AREAS[2],
+        "ACID_PALETTE": "0x%X" % ACID_PALETTE,
+        "SHAFT_PALETTE": "0x%X" % SHAFT_PALETTE,
+        "PISTON_PALETTE": "0x%X" % PISTON_PALETTE,
+        "NB_SPR": "0x%X" % NB_SPR,
+        "NB_Y": "0x%X" % NB_Y,
         "FOAM_CODE": "0x%X" % (getattr(rom, "geyser_foam_code", 0) or 1),   # geyser-foam sets it as it's applied; 1: none
         "LAVA1": "0x%X" % LAVA1,
         "APPLIED": "0x%X" % APPLIED,
