@@ -4,7 +4,7 @@ DESCRIPTION = "Memory card saves named BJ PLUS and the stage as world-level (3-1
 # A save's first 20 bytes are its label, what card screens show. The game wrote a 12-character name ("BLUE'S J.   ",
 # or "RAGUY STAGE " on Japanese consoles) and then 8 characters from its stage table (0xF1D6: "03 - 01 " for Empire
 # Marsh 1, its last two worlds numbered 07 and 08, "BOSS 01 "). It is now "BJ PLUS " and the stage as world-level in
-# play order, e.g. "BJ PLUS 3-1" (the user, 2026-11-09). The hook replaces the game's copy of the stage text
+# play order, for example "BJ PLUS 3-1". The hook replaces the game's copy of the stage text
 # (STAGE_TEXT_COPY, with d0 = the stage * 8 and a0 at the label's 12th byte) and writes the whole label; title-menu's
 # stamp then writes the same 8-character name over its start (its SAVE_LABEL_NAME).
 STAGE_TEXT_COPY = 0xF026        # lea 0xF1D6(pc),a1 ; move.l 0(a1,d0.w),(a0)+ ; move.l 4(a1,d0.w),(a0)+

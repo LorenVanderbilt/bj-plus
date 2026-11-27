@@ -1,15 +1,17 @@
 NAME = "goal-enemies-vanish"
 DESCRIPTION = "Goal: the enemies blink out as the HUD crumbles (no points, no sound)"
 
-# At a goal the enemies went on as before: the user's goal_live (2026-11-25) had a bazooka lizard (kind 0x109) bobbing
-# in the corner through the tally, rumbling (sound 0x44) and flickering its trail of parts. Now, from the frame
-# hud-crumble starts (a hero grabbing the goal: GOAL_STATE) and while it runs, every live enemy object (kind, +0x2E,
-# 0x100-0x1FF, the range the touch kill takes as enemies) is freed as the game frees an object (+0x28 cleared): gone
-# that frame, no points, no sound. Parts of an enemy that are objects of their own (the lizard's trail) free
-# themselves once their owner is gone.
+# At a goal, the enemies on screen blink out as the HUD crumbles.
 #
-# It runs at the HUD's turn each frame (HUD_ENTRY), before what's there (stage-wipe, hud-crumble, hud: while
-# crumbling, hud-crumble leaves without returning).
+# The enemies used to carry on through the goal's tally. A bazooka lizard (kind 0x109) kept bobbing in a corner,
+# rumbling (sound 0x44) and flickering its trail of parts. Now every live enemy object is freed the way the game
+# frees an object, by clearing +0x28, from the frame hud-crumble starts and for as long as it runs. That is when a
+# hero grabs the goal (GOAL_STATE). An enemy is any kind (+0x2E) from 0x100 to 0x1FF, the range the touch kill takes
+# as enemies. They give no points and make no sound. Parts of an enemy that are objects of their own, such as the
+# lizard's trail, free themselves once their owner is gone.
+#
+# The check runs at the HUD's turn each frame (HUD_ENTRY), ahead of stage-wipe, hud-crumble and hud, because
+# hud-crumble leaves without returning while it crumbles.
 HUD_ENTRY = 0x4E4B8            # jsr <the HUD's frame code> ; nop
 CRUMBLE = 0x10E8D0             # hud-crumble's step (0 = not crumbling)
 HEROES = [0x104068, 0x1040E8]  # each hero's state byte

@@ -3,7 +3,7 @@ DESCRIPTION = "Arcade (MVS) mode: a screen saying Plus needs home console (AES) 
 
 # Plus is made for the home console (AES) mode: in arcade (MVS) mode the title menu, the options and more are left
 # out, and the AES set's added sprite art (the grown C ROMs) isn't there in the MVS set. So, rather than a half-working
-# game, MVS mode shows a message (the user, 2026-11-10, for the beta: AES only for now).
+# game, MVS mode shows a message. The betas are for the home console only.
 # The BIOS calls the game through its USER vector (0x122: jmp 0x9400) with a request in 0x10FDAE: 0 initialise,
 # 1 the eyecatcher, 2 the attract (demo, title), 3 the title with a credit in. With the system-mode byte 0x10FD82
 # non-zero (MVS) and request 2 or 3, the vector now goes to `warn`: interrupts off, every sprite hidden, the fix layer

@@ -3,7 +3,7 @@ DESCRIPTION = "Hit tests: hero-big-art's check for Red's bigger box only runs wh
 
 # Slowdown (2026-11-22): hero-big-art gives Red, drawn big in his duels, a bigger hit box: the overlap test's lookup
 # of the other object's box (PAIR_SITE) goes through a hook that checks for him. That ran for every pair the test
-# looked at - about 100 a frame on a busy screen, 4-5% of the work - though Red only appears in the torch duel and
+# looked at, about 100 a frame on a busy screen or 4-5% of the work, though Red only appears in the torch duel and
 # the ending. Now the game's own instructions are back at PAIR_SITE, and the routine's two entries (ENTRIES) check
 # once per call whether Red is noted (RED_OBJ): if he is, the call runs a copy of the whole routine (OVERLAP: it's
 # self-contained - every branch lands inside it), which keeps the hook; if not, the game's own.

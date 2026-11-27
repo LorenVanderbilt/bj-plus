@@ -113,7 +113,7 @@ def find1(rom, pattern, what):
 def dim_writes(rom, jsr):
     """ROUND CLEAR's dim: worked out into DIM_STAGES during the frame, copied in at the next vblank's start."""
     # The dim worked out each step's colours straight into palette RAM, half the palettes a frame, and the work ran
-    # down the whole picture (the user saw diagonal lines on the BackBit). Its tick now works a quarter at a time
+    # down the whole picture, which showed as diagonal lines on a BackBit. Its tick now works a quarter at a time
     # into a stage in RAM, two quarters a frame (each into its own stage, DIM_STAGES, as no 4 KB in one piece is
     # free), and at the start of the next frame's vblank wait both are copied in with movem (about 28 lines, inside
     # the vblank), before the next two are worked out. A step still takes 2 frames: the fade is as it was.
@@ -341,7 +341,7 @@ sparkle:
               why="screen-blackout: the sprite heights read with the LSPC's wait")
 
     # Screen-blackout's two whole-palette jobs ran on past the vblank, and on the console they showed as diagonal
-    # white lines on the black screen (the user, on the BackBit), before a title card and going into a shop.
+    # white lines on the black screen on a BackBit, before a title card and going into a shop.
     #
     # Going black cleared every palette a palette at a time, to about line 40. It now clears four palettes a pass
     # with eight zeroed registers, about a quarter faster, which finishes inside the vblank.

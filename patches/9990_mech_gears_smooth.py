@@ -3,19 +3,21 @@ DESCRIPTION = "Mechanical City 2: the gears turn in 8 frames, not 4 - steps half
 
 import math
 
-# Mechanical City 2's gears are cells of its front layer's map (MAP_TABLE, palette 0x99) that the hardware animates
-# through 4 tiles (attribute bit 2: it swaps the tile number's low 2 bits every clock step - mech-anim-speed's FAST
-# frames). The 4 frames turn a gear one tooth, about 3 px at its middle a step, so they looked jerky (the user,
-# 2026-11-06). Now those cells animate through 8 tiles (attribute bit 3, the low 3 bits): each original frame
-# followed by an in-between, half a step on.
+# Mechanical City 2's gears turn in 8 frames instead of 4, so they move in half the steps.
+#
+# The gears are cells of the level's front layer (MAP_TABLE, palette 0x99) that the hardware animates through 4
+# tiles: attribute bit 2 makes it swap the tile number's low 2 bits on every clock step (mech-anim-speed's FAST
+# frames). The 4 frames turn a gear by one tooth, about 3 px at its middle per step, which looked jerky. Those cells
+# now animate through 8 tiles with attribute bit 3, which swaps the low 3 bits, so each original frame is followed by
+# an in-between half a step on.
 #
 # The in-betweens are made from the frame before them, treating each row of a gear as a turning cylinder as wide as
 # the row: a pixel at x shows the cylinder at angle asin((x - middle) / radius), and the in-between shows what was
 # TURN[gear] / 2 radians behind it (TURN, fitted to the 4 frames: the angle one step turns).
 #
-# Cells of collision type F (attribute bits 4-7: the gears' tops) take their walkable shape from a byte a tile number
-# (SHAPES, read at SHAPE_LOOKUP): the new tile numbers would read past it, and Blue sank halfway into the gears (the
-# user, 2026-11-23). The lookup now turns a new tile back into its original first (a list of the pairs) before reading.
+# Cells of collision type F (attribute bits 4-7), the gears' tops, take their walkable shape from SHAPES, one byte per
+# tile number, read at SHAPE_LOOKUP. The new tile numbers would read past its end, and Blue sank halfway into the
+# gears, so the lookup first turns a new tile back into its original, from a list of the pairs.
 #
 # On the same clock, 8 frames make a tooth take twice as long: the gears turn at half the speed.
 #

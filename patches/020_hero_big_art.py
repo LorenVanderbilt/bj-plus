@@ -120,14 +120,15 @@ THROW_FOLLOW = 0x9C            # its ART is the follow-through, the last step of
                                # out, since 0x94 / 0x98 draw the big swim poses (FRAME_SUBSTITUTES)
 THROW_ANIMS = [0x23, 0x24, 0x25, 0x26]
 ART_END, FRAMES_END = 0xB8CA6, 0x3CE0   # where this patch's code and art always end (see the end of apply; ART_END 64
-                                         # bytes and FRAMES_END 12 frames further on 2026-11-24, the fidget's later poses)
+                                         # bytes and FRAMES_END 12 frames further on 2026-11-24, the fidget's later
+                                         # poses)
 HERO_UP_PX = 15
 OCARINA_FRAMES = [0x184, 0x188, 0x18C]
 SWIM_BIG = {0x178: 0x3C8, 0x17C: 0x3CC, 0x180: 0x3C8}   # small flipper swim frame -> the big frame it gets
 SWIM_FIXES = [0x3C8, 0x3CC, 0xBC8, 0xBCC]                # (player 1's, player 2's)
 FIDGET_ANIM = 0x2D
-# The fidget repeats its bob (140 144 148 148 144) three times; the user drew each round differently (2026-11-24,
-# art/hero_big/idle_sequence). The new poses are frames of their own, in small frame numbers the fidget doesn't use
+# The fidget repeats its bob (140 144 148 148 144) three times, and each round is drawn differently
+# (art/hero_big/idle_sequence). The new poses are frames of their own, in small frame numbers the fidget doesn't use
 # (0x14C-0x164): FIDGET_STEPS gives a step of the animation (counting its frames from 0) its new frame, which shows
 # the step's original small frame (its definition and hitbox copied, player 2's too) - and, drawn big, the ART of its
 # own number (new frames after the rest of this patch's); its tiles and definitions from the far ends of the free
@@ -181,8 +182,8 @@ VINE_PX = 12
 # every frame, each rope not pulled) sets ROPE_HELD, cleared whenever a hero is drawn not hanging; a hero hanging
 # meanwhile is drawn so his hand is on the nearest rope (ROPE_CODES: idle, being pulled, pulled) within ROPE_NEAR_PX
 # (with the nudges above his hand is ROPE_HAND_PX right of the rope's x: measured from
-# sta/aes/lotto_ocarina_afford.sta; facing left ROPE_HAND_PX_FACING_LEFT, measured from the user's rope_float clip,
-# 2026-11-11 - his hand was ~4px off the cord). One routine finds the rope (rope_routine), called from each hook; the
+# sta/aes/lotto_ocarina_afford.sta; facing left ROPE_HAND_PX_FACING_LEFT, measured from the rope_float clip, where
+# his hand was about 4 px off the cord). One routine finds the rope (rope_routine), called from each hook; the
 # rope being pulled comes first (the game can give him a rope further than another), else the nearest.
 ROPE_IDLE = 0x299EC          # tst.b 0x78CB(a6) ; bne.w 0x29A44
 ROPE_CODES = [0x299EC, 0x29A46, 0x29A6A, 0x29AA8]
@@ -259,7 +260,7 @@ def rope_routine():
 1:  move.l 4(%%a1),%%d1%(codes)s
     bra 4f
 5:  bsr 6f                              | the rope being pulled: his, if he's near it (the game may give him
-    cmp.w #%(near)d,%%d4                  | one further than another - 20px against 12, the user's rope_float2)
+    cmp.w #%(near)d,%%d4                  | one further than another, 20 px against 12 in rope_float2)
     bhi 4f
     moveq #0,%%d4
     bra 3f

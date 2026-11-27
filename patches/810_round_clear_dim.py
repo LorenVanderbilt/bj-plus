@@ -12,9 +12,10 @@ DESCRIPTION = "ROUND CLEAR: the frozen level dims to half while the stats are up
 #
 # When a routine starts (at its first call, hud's, which is hooked here), every palette except the text's (TEXT_PAL)
 # is saved to BUF (by palette-timing, a quarter in each of the next four vblanks, which then starts the dim: read
-# while the picture was drawn, palette RAM flashed snow on real hardware - 2026-11-11) and eased down to DIM over STEPS steps of STEP_FRAMES frames. That happens in the game's vblank wait
+# while the picture was drawn, palette RAM flashed snow on real hardware - 2026-11-11) and eased down to DIM over STEPS
+# steps of STEP_FRAMES frames. That happens in the game's vblank wait
 # (FRAME_LOOP, after tunnel-life-ball and wall-light-keep), half the palettes per frame, since a whole step is too
-# much work for one frame. The routine's return address is swapped for ours. After the goal (GOAL_RETURN) and the
+# much work for one frame. The routine's return address is swapped for the dim's. After the goal (GOAL_RETURN) and the
 # final boss (FINAL_RETURN) the dim stays, since the next stage or the ending loads its own palettes. After any other
 # boss the level eases back up the same way, ending on the saved colours exactly. BOSS_DIM = False turns off the dim
 # after bosses. The frozen pause before the stats is shorter too (FREEZE).
@@ -90,7 +91,7 @@ entry:
     nop
     nop
     movem.l (%%sp)+,%%d0/%%a0-%%a1
-    move.l 4(%%sp),0x%(ret)X            | its own return, which ours goes on to
+    move.l 4(%%sp),0x%(ret)X            | its own return, which this code goes on to
     move.l #after,4(%%sp)
     jmp 0x%(hud)X
 

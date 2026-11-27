@@ -68,7 +68,7 @@ CLAPPER = [".....111.....",    # the clapper as drawn, its top at its hang point
            "...1222221...",
            "....11111...."]
 CLAPPER_X = 6                  # the drawing's middle column: under the hang point
-CLAPPER_ART = "art/goal_bells/clapper.png"   # the clapper as painted (the user, 2026-11-22: round), a 16 x 16 tile
+CLAPPER_ART = "art/goal_bells/clapper.png"   # the clapper as painted, round, a 16 x 16 tile
                                # in CLAPPER_COLOURS, hung from its top row's column 8; CLAPPER when it isn't there
 HANG = (15, 23)                # (the upright bell's hang point, px in its frame: the clapper's top - its ball
                                # then shows in the mouth's notch; 1 px higher for the round clapper, 2026-11-22)

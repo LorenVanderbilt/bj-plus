@@ -3,8 +3,10 @@ import math
 NAME = "special-stage"
 DESCRIPTION = "PROTOTYPE: the travel agent's ride as a special stage - steer the bug with the stick and catch the orbs"
 
-# The user, 2026-11-12: a Sonic-style special stage from the travel agent's ride (ride-grid's 3D grid), with the bug
-# under the player's control flying through things coming at it. A first prototype, in the ride itself:
+# A first prototype of a special stage, built into the travel agent's ride.
+#
+# The idea is a Sonic-style special stage on the ride's 3D grid (ride-grid), with the bug under the player's control
+# flying through things coming at it. So far, in the ride itself:
 #   * The bug (five segments, objects 09-0D, code SEGMENT) shrank 0x0101 a frame and the head ending at 0x2F2F
 #     switched the ride off (RIDE_ON). Now it stops shrinking at FLY_SIZE and the ride lasts STAGE_FRAMES once it
 #     has (the clock and the count start again while the head is still shrinking).

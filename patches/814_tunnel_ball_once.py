@@ -1,8 +1,10 @@
 NAME = "tunnel-ball-once"
 DESCRIPTION = "The hidden tunnel's life ball can be had once: after that its spot gives the white lily (+10 flowers) again"
 
-# The user, 2026-11-06: tunnel-life-ball's ball came back after every death in Lower Earth Empire 2 (the level's
-# objects start again from the restart point), so it could be picked up again and again, a heart each time.
+# The life ball at the end of Lower Earth Empire 2's tunnel can be taken once per game, not once per life.
+#
+# tunnel-life-ball's ball came back after every death, since the level's objects start again from the restart
+# point, so it could be picked up again and again for a heart each time.
 #
 # Taking it now marks the player (TAKEN, a byte in the player block's unused tail, after weapon-switch's STASH). While
 # a player in the game has the mark, the stage's lilies start as plain lilies (LILY_START), so the tunnel's end gives

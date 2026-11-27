@@ -5,9 +5,9 @@ DESCRIPTION = "HUD: no LIFE; score, flowers (x000) and hearts at the screen's ed
 # 2x2 blocks of fix tiles (from 0x4EAC8). Each routine now returns after the hearts (LIFE_DRAWN), and the hearts move
 # out towards the screen's edges (HEARTS_AT): player 1's drawn rightwards from column 3, player 2's leftwards from
 # column 35. They were at columns 5 and 33. Since 2026-11-07 the score, flowers, lives and hearts sit two columns in
-# from where they were (columns 1 and 37), on the same rows, the score lines level with TIME, for a CRT's cropped
-# edges: the user's call on the TV, against the CRT-safe area measured from Riding Hero (../neogeo-notes/findings.md: columns 3-36, rows 4-28,
-# rows 3-29 at the most); TIME stays where it was.
+# from where they were (columns 1 and 37), on the same rows, with the score lines level with TIME, because a CRT crops
+# the picture's edges. That was judged on a TV against the CRT-safe area measured from Riding Hero
+# (../neogeo-notes/findings.md): columns 3-36 and rows 4-28, or rows 3-29 at the most. TIME stays where it was.
 #
 # The timer (0x4E560, steady or blinking when time is short) drew TIME at fix offset 0x201 (column 16, row 3, since
 # the big-font printers put text 2 rows down), = at 0x281 and the time at 0x2A1, giving TIME=287 on one line. TIME is
@@ -123,7 +123,8 @@ TIME_AT = 18 * 32 + 1
 # ... and TIME half a tile right, so the 3 digits sit under its middle (the fix layer moves in 8-pixel columns): the
 # small font's letters (TIME_LETTERS, as 1P= and the scores: tile 0x500 + the character) redrawn 4 pixels right and
 # SCORE_UP higher as 5 new fix tiles a row (columns 18-22, rows 2-3), drawn by `time_word` in place of the big-font
-# printer's call (TIME_PRINTS) in the HUD font's palette (TIME_PALETTE) - steady when the time is short (the digits blink).
+# printer's call (TIME_PRINTS) in the HUD font's palette (TIME_PALETTE) - steady when the time is short (the digits
+# blink).
 TIME_LETTERS = [0x500 + ord(c) for c in "TIME"]
 TIME_PALETTE = P_TILE & 0xF000
 TIME_PRINTS = [0x4E596, 0x4E5CC]      # jsr 0x4DDEE (the big-font printer: TIME)

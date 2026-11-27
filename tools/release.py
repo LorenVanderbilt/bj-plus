@@ -78,7 +78,7 @@ DARK = {            # the Darksoft-style folder's files from the MAME set's (the
 }
 BACKBIT_NAMES = {"022-v11.v11": "022-v1.v1", "022-v22.v22": "022-v2.v2"}
                                     # the cart's developer's names for Blue's Journey's sound ROMs: with MAME's, the
-                                    # music is missing a channel (checked on the user's cart, 2026-11-06)
+                                    # music is missing a channel (checked on a BackBit, 2026-11-06)
 BACKBIT_FOLDER = "Blues Journey Plus"   # the cart's menu shows the folder's name
 FBNEO_NAME = "bjplus"               # the RomData set's zip and .dat
 FBNEO_TYPES = {"022-p1.p1": "1, BRF_ESS, BRF_PRG", "022-s1.s1": "2, BRF_GRA", "022-c1.c1": "3, BRF_GRA",
@@ -87,7 +87,7 @@ FBNEO_TYPES = {"022-p1.p1": "1, BRF_ESS, BRF_PRG", "022-s1.s1": "2, BRF_GRA", "0
                                     # each file's ROM type, as FBNeo's bjourney entry (d_neogeo.cpp). Written out:
                                     # the RetroArch core's RomData parser (src/burner/libretro/romdata.cpp) has no
                                     # [section] defaults and drops a line without a type - with none it ran as an
-                                    # unknown "bjplus" (the user's Retroid, 2026-11-09)
+                                    # unknown "bjplus" (seen on a Retroid, 2026-11-09)
 POCKET_FOLDER = "bjplus"            # in Assets/ng/common/: its own name, so the original bjourney folder stays
 POCKET_JSON = {                     # Mazamars312's Neo Geo core: a copy of its Blue's Journey instance file (from
     "instance": {                   # the core's dist/Assets/ng/Mazamars312.NeoGeo/) pointed at POCKET_FOLDER. The

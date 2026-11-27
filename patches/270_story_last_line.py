@@ -11,7 +11,7 @@ DESCRIPTION = "Story cinema: the last line (BLUE, DRIVE OUT THE DARUMA ...) move
 # original's would end the scene), runs the text engine (0x21562) every frame, which scene 4 never did, and
 # clears the line when the light beam starts (Blue's second stage ending, 0x35494, loads the beam's layers).
 # Scene 4 has no text box (the other scenes' boxes are part of their background maps: scene 3's is sprites 200-219,
-# rows 20-23 - y 160-223 - of four tiles in palette 0x84, the right column and the bottom row mirrored). Scene 4
+# rows 20-23 (y 160-223) of four tiles in palette 0x84, the right column and the bottom row mirrored). Scene 4
 # keeps that palette, so its loop draws the same box with sprites BOX_SPRITE.. (free in scene 4, and drawn after
 # its other sprites: in front of the leaves, behind the text), from its set-up until the beam.
 #

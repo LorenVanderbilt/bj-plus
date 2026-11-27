@@ -10,8 +10,8 @@ CHECK_AT = 0x118CA      # cmpi.w #960,d0 ; beq.s 0x118F8
 SPAWN = 0x118F8
 SKIP = 0x11988
 SYSTEM_MODE = 0x10FD82
-ARCADE_LIKE_HOME = True       # the arcade (MVS) runs the home console's flow too (the user, 2026-11-22: Plus on
-                              # MVS like the AES); False: the arcade keeps the original's
+ARCADE_LIKE_HOME = True       # the arcade (MVS) runs the home console's flow too, so Plus plays the same on
+                              # both; False: the arcade keeps the original's
 
 
 def apply(rom):

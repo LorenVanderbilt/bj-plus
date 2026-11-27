@@ -1,13 +1,15 @@
 NAME = "ride-grid-vblank"
 DESCRIPTION = "Travel agent's ride: the grid's squares' colours written in the vblank (they streaked on real hardware)"
 
-# The user, 2026-11-11, on a BackBit: streaks during the ride. ride-grid repainted its squares' palettes (45 of
-# them, every STEP frames) from the ride's loop, on picture lines ~29-123 (tools/palette_timing.py), and on the real
-# Neo Geo a colour written while a line is drawn shows as a short streak (see palette-timing). Working the colours out
+# The travel ride's palette changes are written during the vblank, so they no longer streak on real hardware.
+#
+# ride-grid repainted its squares' palettes (45 of them, every STEP frames) from the ride's loop, on picture lines
+# 29-123 or so (tools/palette_timing.py). On a real Neo Geo a colour written while a line is drawn shows as a short
+# streak (see palette-timing), and on a BackBit the ride streaked. Working the colours out
 # takes far longer than the vblank, so ride-grid now leaves them in its BUFFER with its pending byte set, and here,
 # right after the ride loop's frame wait (LOOP_WAIT: the vblank has just begun), they're block-copied into palette
-# RAM: 1440 bytes, ~9 lines. (A check in the vblank interrupt instead cost every frame of the game a few cycles,
-# enough to make busy frames in other places run over - the wheel_gondolas clip went out of step.)
+# RAM: 1440 bytes, about 9 lines' worth. A check in the vblank interrupt instead cost every frame of the game a few
+# cycles, enough to make busy frames elsewhere run over, and the wheel_gondolas clip went out of step.
 LOOP_WAIT = 0x2787E          # jsr 0xE856: the ride loop's frame wait
 WAIT = 0xE856
 

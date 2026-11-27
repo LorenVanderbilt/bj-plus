@@ -285,7 +285,7 @@ card_end1:
     rts                                 | on to the card's own end
 
 | pause-menu's pick (in place of its `beq resume ; bsr close`, d0 = the line): RESTART LEVEL / QUIT TO TITLE ask
-| for black at the next vblank - and wait for it - before the menu's taken down
+| for black at the next vblank, and wait for it, before the menu's taken down
 menu_pick:
     tst.b %%d0
     bne 1f

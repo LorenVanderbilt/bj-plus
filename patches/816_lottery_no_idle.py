@@ -1,8 +1,10 @@
 NAME = "lottery-no-idle"
 DESCRIPTION = "The lottery after a boss: Blue doesn't go into his idle fidget while it's on (the ocarina tune stays)"
 
-# The user, 2026-11-06: standing through the gnomes' lines, Blue went into his idle fidget (bending down to pick
-# something up), which looks odd in the middle of the lottery.
+# Blue no longer goes into his idle fidget during the lottery.
+#
+# Standing through the gnomes' lines, Blue went into his idle fidget, bending down to pick something up, which looks
+# odd in the middle of the lottery.
 #
 # Standing still, a hero counts down his idle timer (+0x7A, at 0x3C1C4); when it runs out IDLE_START picks the
 # fidget (animation 0x2D), or the ocarina tune (0x2B) if he has the ocarina (OCARINA, in the block 0x106804 points

@@ -27,8 +27,8 @@ COUNT_FROM = 0x30       # the countdown's seconds (BCD), as the original's
 
 def apply(rom):
     names = {"system_mode": SYSTEM_MODE}
-    # A coin on the arcade's title (the user, 2026-11-23): the BIOS took over - the screen wiped black (palettes,
-    # sprites, the fix layer), the music stopped, the title set up again. Now the title tells the BIOS a game is
+    # A coin on the arcade's title used to hand control to the BIOS: the screen was wiped black (palettes, sprites and
+    # the fix layer), the music stopped and the title was set up again. Now the title tells the BIOS a game is
     # on (USER_MODE 2), so a coin only adds a credit; the title, its music and all carry on, and Plus does the
     # rest each frame (TITLE_INPUT): the Credit sound as credits go up; with a credit, credit mode (INSERT COIN
     # turns to PUSH START by itself, and the title no longer times out) and the countdown in COUNTDOWN, shown as

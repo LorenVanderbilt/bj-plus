@@ -1,11 +1,12 @@
 NAME = "beta-mark"
 DESCRIPTION = "BETA 2 in the title's top right corner, so a copy passed around shows which build it is (the pause menu has it too)"
 
-# The user, 2026-11-10: mark the beta inside the game, in case the files get passed around and it's unclear whether
-# it's the final version. The title shows LABEL in its own font (palette 5, tile 0x500 + the character, as its
-# COPYRIGHT lines) at AT, the top right corner inside the CRT-safe area (columns 3-36, rows 4-28 - hud-safe-area).
-# It's written on every frame of the title from its per-frame chain (FRAME_CALL), so nothing the title draws can
-# leave it out. pause-menu's NOTE puts the same under its menu.
+# The title shows which beta this is, so a copy passed around can't be taken for the final version.
+#
+# LABEL is drawn in the title's own font (palette 5, tile 0x500 plus the character, as in its COPYRIGHT lines) at AT,
+# the top right corner inside the CRT-safe area of columns 3-36 and rows 4-28 that hud-safe-area uses. It's written
+# on every frame of the title from its per-frame chain (FRAME_CALL), so nothing the title draws can wipe it.
+# pause-menu's NOTE puts the same text under its menu.
 LABEL = "BETA 2"
 AT = (31, 4)                    # fix column and row of its first character
 FONT = 0x5500                   # palette 5, tiles 0x500 + ASCII

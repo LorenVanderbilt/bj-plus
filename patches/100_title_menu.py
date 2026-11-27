@@ -11,7 +11,7 @@ DESCRIPTION = "Title menu (AES): Start opens (CONTINUE /) NEW GAME / OPTIONS on 
 #     closed, calls the PUSH START routine as before. While the menu is open it holds the title's timeout, draws
 #     the menu where PUSH START was (the selected line blinks), and reads Up / Down / A.
 #   * PLAYER_START's call of 0x108DA now goes through `start_pressed`: on the title (it was on screen this frame or
-#     the last, or it is being set up - a flag from the start of its set-up, 0x1AE10, to its end, 0x1B026 - and no
+#     the last, or it is being set up, flagged from the start of its set-up at 0x1AE10 to its end at 0x1B026, and no
 #     game is running) the first Start opens the menu instead of starting a game (the Start request is dropped,
 #     the player(s) who pressed it remembered); a Start while the menu is open selects, like A.
 #   * Selecting an entry stores the choice, puts the remembered Start request back and calls 0x108DA itself, so
@@ -44,7 +44,8 @@ DESCRIPTION = "Title menu (AES): Start opens (CONTINUE /) NEW GAME / OPTIONS on 
 # 0x10317F) to the card, identified by the game's id (0x0022) and a sub-number (0x10FDD0; the original uses 0,
 # the hack 1 - one card entry). It offers to save at game over and in the continue countdowns (taking a quarter
 # of the flowers); its LOAD prompt at the start of a game is replaced by CONTINUE.
-#   * Every hack save is stamped (`stamp`): label BJ PLUS (save-name adds the stage), a marker (0x10317D), the AUTO SAVE setting
+# * Every hack save is stamped (`stamp`): label BJ PLUS (save-name adds the stage), a marker (0x10317D), the AUTO SAVE
+# setting
 #     (0x10317E), the checksum redone. The original game's own saves go through 0xEE88, hooked just before it
 #     writes the card.
 #   * AUTO SAVE (options; off by default): off, the game's own SAVE YES/NO prompts, as in the original; on, no
@@ -76,8 +77,8 @@ LEVEL_WIDTH = 20             # the LEVEL: line's name field (the names padded to
 OPTIONS = ["LEVEL: " + " " * LEVEL_WIDTH, "SOUND TEST", "DIFFICULTY: 4", "AUTO SAVE: OFF", "MEMORY CARD",
            "BACK TO TITLE"]
 # The LEVEL: and DIFFICULTY: lines are set with Left / Right (no wrapping); A on LEVEL: starts that stage. Stage
-# names are written out in full, without a leading THE (the user, 2026-11-18; they were short forms - LOW EARTH
-# EMP, MECH CITY ...).
+# names are written out in full, without a leading THE, where they were short forms such as LOW EARTH EMP and
+# MECH CITY.
 OPT_DIFFICULTY, OPT_AUTO_SAVE = 2, 3         # their values are filled in when the screen is drawn
 CARD_ACTIONS = ["DELETE SAVE", "FORMAT CARD", "BACK"]
 CONFIRM = ["NO", "YES"]
@@ -198,7 +199,7 @@ TITLE_ROW, LIST_ROW, COL = 3, 6, 8
 # The OPTIONS menu's framed look: the whole screen framed with the story cinema's text box (sprite tiles 0x56E8-0x56EB:
 # corner, top edge, left edge, inside - the right column and bottom row mirrored; 20 x 14 tiles), its inside colour
 # (15) the blue of the BLUE'S ITEMS description boxes; its text in that screen's 2-row font (0x4DBF4's table of tile
-# words, fix palette 5 - loaded with that screen's shades - drawn a character at a time by 0x5F0EA, as 0x4DBB8
+# words, in fix palette 5 loaded with that screen's shades, drawn a character at a time by 0x5F0EA, as 0x4DBB8
 # does), the title centred at the top, the entries left aligned three rows apart. BIG_FONT makes list / print use it.
 BIG_FONT = 0x10E930
 BIG_TITLE = "OPTIONS"
@@ -656,8 +657,8 @@ checksum:
     move.l (%sp)+,%a0
     rts
 
-| a built save becomes the hack's: the label (what card screens show) BJ PLUS (save-name: and the stage), the marker, the
-| auto-save setting (0x10317E), and the checksum again
+| a built save becomes the hack's: the label card screens show, BJ PLUS (save-name adds the stage), the marker,
+| the auto-save setting (0x10317E), and the checksum again
 stamp:
     movem.l %d0-%d1/%a0-%a1,-(%sp)
     lea save_label(%pc),%a0
@@ -1146,7 +1147,7 @@ l_line:
     add.w #LIST_ADDR,%d1
     tst.b BIG_FLAG
     beq 0f
-    move.w %d3,%d1                   | (the big font: BIG_STEP rows a line; the last line - BACK TO TITLE - a row
+    move.w %d3,%d1                   | (the big font: BIG_STEP rows a line; the last line, BACK TO TITLE, a row
     mulu #BIG_STEP_ROWS,%d1          | lower, set apart)
     add.w #BIG_LIST_POS,%d1
     move.w 4(%sp),%d0

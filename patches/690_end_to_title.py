@@ -13,8 +13,8 @@ GAME_END = 0x10D18
 GAME_END_BYTES = "422E306E70FF"
 ATTRACT_TOGGLE = 0x1033CA      # bit 0 clear: the attract cycle with the title runs next
 SYSTEM_MODE = 0x10FD82         # 0 = home console
-ARCADE_LIKE_HOME = True       # the arcade (MVS) runs the home console's flow too (the user, 2026-11-22: Plus on
-                              # MVS like the AES); False: the arcade keeps the original's
+ARCADE_LIKE_HOME = True       # the arcade (MVS) runs the home console's flow too, so Plus plays the same on
+                              # both; False: the arcade keeps the original's
 
 
 def apply(rom):

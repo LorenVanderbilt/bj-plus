@@ -5,12 +5,12 @@ DESCRIPTION = "Two players: CONTINUE? and GAME OVER over a player's HUD clear th
 # later GAME OVER; also the join prompts): the inline printer (0x9FE6) blanks a 14-column block at rows 3-5 (from
 # column 1 for player 1, 25 for player 2) and prints the lines in it. That was the old HUD's rows; hud's layout
 # reaches from row 2 (the score line's top half) to row 6 (the hearts' bottom half), so those two rows stayed, cut in
-# half (the user, 2026-11-10). Each print whose record starts the block (fix address ROW3: column 1 or 25, row 3) now
+# half. Each print whose record starts the block (fix address ROW3: column 1 or 25, row 3) now
 # goes through `prompt`, which blanks that player's rows 2 and 6 over the same columns first. The HUD draws neither
 # while the prompt is up, and redraws them when the player is back in play.
 #
 # Player 1's Start answers CONTINUE?, but pause-start also paused the game with it, since player 1 still counts as in
-# the game during the prompt (the user, 2026-11-10). Player 1's prompt state (PROMPT: 1 for CONTINUE?, then 7 and 3
+# the game during the prompt. Player 1's prompt state (PROMPT: 1 for CONTINUE?, then 7 and 3
 # through GAME OVER, 0 in play) is non-zero for the whole prompt; after it player 1 leaves the players byte and
 # pause-start's join check takes over. So the pause's check (PAUSE_CHECK, pause-start's press detector, still called
 # every frame to keep its last-frame state) counts a press only while PROMPT is 0, now and at the previous check

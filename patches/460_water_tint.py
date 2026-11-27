@@ -30,7 +30,7 @@ STAGES = {   # stage: (water layer's first sprite, surface tiles, split dy px, {
 LINES_TO_TOP = 59             # timer lines from its load (in the vblank) to the screen's first line (measured in MAME)
 MODE_COPY = 0x1002C2
 GAME_TIMER_WRITE = 0x99B6     # move.w #0x3C00,0x3C000A - the game's vblank sets the timer's low word, a timer it never
-                              # turns on; with ours loaded on that write it reset ours every frame: skipped
+                              # turns on; with the tint's loaded, that write reset it every frame, so it's skipped
 TIMER_BITS = 0x30             # LSPC mode: timer interrupt on (bit 4), loaded when its low word is written (bit 5)
 STAGE_AT = 0x103005
 RAM = 0x10EC10                # +0 armed, +1 tinted now, +2 entries (word), +4 debug: the line the timer hit, +6 the
@@ -173,7 +173,7 @@ found:
     addq.w #1,0x%(count)X               | 1 frame in 4 worked out afresh; the others, last frame's line moved with the
     move.w 0x%(count)X,%%d1             | water layer (it's in step with it; the land drifts from it by less than a
     andi.w #3,%%d1                      | pixel a frame) - and on the others the columns' table made / surface rows
-    move.w %%a3,%%d4                    | looked for, a frame each (no frame does much)                    | d4 / d5 = how far it moved across / down (its first sprite starts a chain)
+    move.w %%a3,%%d4                    | d4 / d5 = how far it moved across / down (its first sprite starts a chain)
     add.w #0x8400,%%d4
     move.w %%d4,(%%a0)
     move.w (%%a1),%%d4
@@ -444,7 +444,7 @@ pass:
     subq.w #1,%%d6
     lsl.w #4,%%d6
     add.w %%d6,%%d3
-    move.w 0x%(count)X+16,%%d6          | the land layer's sprites (the half's): d6 = sprite, d3 = x, a5 = y, d4 = the last one on
+    move.w 0x%(count)X+16,%%d6          | the half's land sprites: d6 sprite, d3 x, a5 y, d4 the last one on
     moveq #-1,%%d4                      | the line's pixel row: its land's right end (x), -2 nothing there, -1 none yet
     movea.w %%d4,%%a2
 4:  move.w %%d6,%%d1
@@ -954,8 +954,8 @@ timer:
     move.w #2,0x3C000C                  | acknowledged
     tst.b 0x%(ram)X
     bne 15f
-    rte                                 | (not ours: the game never turns the timer on itself - its own handler,
-15:                                     | 0x9A0A, reloads it every 0x2FF clocks, so it can't run here)
+    rte                                 | not the tint's timer. The game never turns the timer on itself; its own
+15:                                     | handler, 0x9A0A, reloads it every 0x2FF clocks, so it can't run here
     clr.b 0x%(ram)X
     move.l %%d0,-(%%sp)
     move.w 0x3C0006,%%d0                | debug: the line it hit

@@ -4,46 +4,49 @@ DESCRIPTION = "Game over: the polluted land drifts by in layers - smoking towers
 import math
 import os
 
-# (The pieces are cut from the game's own GAME OVER picture, so they're kept local, out of the repository; without
-# them the scene is left as it was.)
+# The game over scene becomes a polluted land drifting by in layers: smoking towers, factories and a smog bank.
 #
-# The GAME OVER scene (the smokestacks: set up, faded in at FADE_IN_CALL, its text typed, a hold, faded out at
-# FADE_OUT_CALL) was one flat picture. It's now a world of layers drifting slowly right to left (the user, 2026-11-24,
-# from their pieces in art/gameover_smog - cut from the scene and completed - and a preview they settled), back to
-# front:
-#   * the sky (its own piece) in the scene's picture layer (PICTURE, the map's sprites: redrawn with the sky, 5 tiles
-#     tall), still;
-#   * a smog bank along the top: Strange Space's cloud floor (FLOOR) upside down, in the smog's greens (BANK_PALETTE),
-#     drifting and each column bobbing on a wave;
-#   * the ground in two bands (BANDS), the nearer faster, shifted a column of tiles at a time as the bank is;
-#   * on the horizon, cooling towers puffing pale steam in bursts (STEAM, its puffs in STEAM_PALETTE: the smog's
-#     shades paled); a little closer, rows of factories and now and then a square building; in front, tall towers
-#     puffing a stream of smog blown back (SMOKE), every other one with a square building beside it; the rock; the
-#     helmet, still.
-# Each layer's pieces repeat (LAYERS: pieces, a period, a speed), each piece a block of chained sprites set up once:
-# each frame only its first sprite's x changes, wrapping round. The puffs (the story's puff shapes) come from pools
-# of sprite pairs: each grows (the hardware's shrink), rises, drifts back and ends. The scene's own objects
-# (OBJECT_CODE: the rock's top, the head, the stack tops) are moved below the screen. The pieces' tiles take the
-# scene's palettes (PALETTE_ROM), each tile the one nearest its colours (the pieces were cut from a screenshot), so
-# they fade with it; the bank's and the steam's colours are loaded once the screen isn't held black (screen-blackout's
-# BLACK) - as are the cooling towers', in a palette borrowed for the scene (TOWER_PALETTE). It all runs in the game's
-# vblank wait each frame (FRAME_LOOP) and is hidden as the scene fades out. Tiles and definitions come from the far
-# ends (rom.from_end): no other patch's move.
+# The GAME OVER scene of the smokestacks was one flat picture: set up, faded in at FADE_IN_CALL, its text typed, held,
+# then faded out at FADE_OUT_CALL. It's now a world of layers drifting slowly from right to left, built from pieces in
+# art/gameover_smog that were cut from the scene and completed. From back to front:
+#   * the sky, a piece of its own, still, in the scene's picture layer (PICTURE, the map's sprites, redrawn with the
+#     sky 5 tiles tall);
+#   * a smog bank along the top: Strange Space's cloud floor (FLOOR) upside down in the smog's greens
+#     (BANK_PALETTE), drifting, with each column bobbing on a wave;
+#   * the ground in two bands (BANDS), the nearer one faster, shifted a column of tiles at a time like the bank;
+#   * on the horizon, cooling towers puffing pale steam in bursts (STEAM, in STEAM_PALETTE, the smog's shades paled);
+#   * a little closer, rows of factories with the odd square building;
+#   * in front, tall towers puffing a stream of smog blown back (SMOKE), every other one with a square building;
+#   * the rock, and the helmet, which stays still.
+#
+# Each layer's pieces repeat (LAYERS gives the pieces, a period and a speed), and each piece is a block of chained
+# sprites set up once, so each frame only its first sprite's x changes, wrapping round. The puffs use the story's
+# puff shapes and come from pools of sprite pairs: each grows with the hardware's shrink, rises, drifts back and ends.
+# The scene's own objects (OBJECT_CODE: the rock's top, the head and the stack tops) are moved below the screen.
+#
+# The pieces were cut from a screenshot, so each of their tiles takes the scene's palettes (PALETTE_ROM), mapped to
+# the nearest colours, and they fade with the scene. The bank's and the steam's colours are loaded once the screen
+# isn't held black (screen-blackout's BLACK), and so are the cooling towers', in a palette borrowed for the scene
+# (TOWER_PALETTE). Everything runs in the game's vblank wait each frame (FRAME_LOOP) and is hidden as the scene fades
+# out. Tiles and definitions come from the far ends (rom.from_end), so no other patch's move.
+#
+# The pieces are cut from the game's own picture, so they're kept locally, out of the repository. Without them the
+# scene is left as it was.
 FADE_IN_CALL = 0x236EE         # jsr <the scene's fade-in>
 FADE_OUT_CALL = 0x23752        # jsr 0x15724 - the scene's fade-out
-FRAME_LOOP = 0xE8AC            # jmp <the vblank wait's loop chain>: once a frame (its end, 0xE8B2, only ends a whole
-                               # wait - one can last many frames, and the world froze while the text held)
+FRAME_LOOP = 0xE8AC            # jmp <the vblank wait's loop chain>: once a frame. Its end, 0xE8B2, only ends a
+                               # whole wait, which can last many frames, and the world froze while the text held
 BLACK = 0x10E600               # screen-blackout's: the screen is held black
 OBJECT_CODE = 0x2347E          # the scene's own objects (rock top, head, stack tops)
 OBJECTS = range(0x104000, 0x10C000, 0x80)
-OFF_SCREEN = 0x1000            # an object's y word: (its y on screen 374 - this >> 7: 342), below the screen
+OFF_SCREEN = 0x1000            # an object's y word below the screen (on screen, 374 - this >> 7 = 342)
 PICTURE = range(1, 22)         # the scene's picture layer (the map's sprites)
-BOX = range(23, 44)            # the text box's layer: as tall as the screen (21 sprites on every line); at set-up
-BOX_TOP, BOX_ROWS = 112, 7     # its rows from BOX_TOP are moved up and it starts there, BOX_ROWS tall - its tiles
-                               # above were the picture's, covered - leaving room on the lines above for ours
+BOX = range(23, 44)            # the text box's layer, as tall as the screen (21 sprites on every line); at set-up
+BOX_TOP, BOX_ROWS = 112, 7     # its rows from BOX_TOP are moved up and it starts there, BOX_ROWS tall. Its tiles
+                               # above were covered parts of the picture, so the lines above are left free
 ART = "art/gameover_smog/gameover %s.png"
-PUFF_ART = ["art/gameover_smog/smog_puff%d.png" % n for n in (1, 2, 3)]   # (exported from the story's puffs in
-                               # the smog's greens, the user's to touch up)
+PUFF_ART = ["art/gameover_smog/smog_puff%d.png" % n for n in (1, 2, 3)]   # the story's puffs in the smog's
+                               # greens, touched up by hand
 PALETTE_ROM = {0x9D: 0x63A0, 0xC2: 0x6840, 0x89: 0x6120, 0x9B: 0x6360}   # the scene's palettes in the ROM
 SKY_PALETTE, GROUND_PALETTE, SMOG_PALETTE = 0x9D, 0x89, 0x9D
 STEAM_PALETTE, BANK_PALETTE = 0x4B, 0x7E   # empty in this scene
@@ -305,7 +308,7 @@ setup:
     move.w #0x%(box_scb3)X,0x3C0002
     move.w #0x8200+%(pic_first)d,0x3C0000
     move.w #0x%(sky_scb3)X,0x3C0002     | its first sprite at the top, the sky's height (the rest chained)
-    move.w #0x8000+%(first)d,0x3C0000   | ours: full size
+    move.w #0x8000+%(first)d,0x3C0000   | the scene's new sprites: full size
     move.w #%(n_ours)d-1,%%d0
 3:  move.w #0x0FFF,0x3C0002
     dbf %%d0,3b
@@ -366,7 +369,7 @@ setup:
     movem.l (%%sp)+,%%d0-%%d7/%%a0-%%a5
     jmp 0x%(fade_in)X
 
-| the scene faded out: ours hidden, off
+| the scene faded out: the new sprites hidden, and off
 finish:
     jsr 0x%(fade_out)X
     move.l %%d0,-(%%sp)

@@ -1,8 +1,10 @@
 NAME = "vine-drop"
 DESCRIPTION = "Grabbing a vine while carrying an enemy drops the enemy (it used to stay with Blue on the vine)"
 
-# The user, 2026-11-11: carrying a stunned enemy over his head, Blue jumped onto a vine and the enemy came along,
-# floating above him as he swung. Now the enemy is let go as soon as he takes hold of the vine.
+# A carried enemy is let go when Blue takes hold of a vine.
+#
+# Carrying a stunned enemy over his head, Blue could jump onto a vine and the enemy came along, floating above him as
+# he swung. Now it is let go as soon as he takes hold.
 #
 # A carried enemy runs CARRIED (0x466B6): while its carrier's player block +4 (CARRYING) is set it sits on his head;
 # once it's clear it's let go the way the stick points (RELEASE: a jump table by the player's directions - up throws

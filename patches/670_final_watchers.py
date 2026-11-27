@@ -162,7 +162,7 @@ frame:
     jsr 0x%(draw_before)X
     cmpi.b #%(stage)d,0x%(stage_at)X
     beq 0f
-    clr.l 0x%(boss)X                    | another stage: no boss of ours
+    clr.l 0x%(boss)X                    | another stage: no boss to watch
     rts
 0:  movem.l %%d0-%%d7/%%a0-%%a2,-(%%sp)
     move.w #1,0x3C0004

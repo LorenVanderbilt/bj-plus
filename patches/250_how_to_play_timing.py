@@ -8,7 +8,7 @@ DESCRIPTION = "How-to-play cinema: more time for the longer text boxes (WHEN BLU
 # words) had 192. Now: CHANGE SIZE 96, WHEN BLUE IS LITTLE... 144, BUT HE CANNOT ATTACK 128, THROW DOWN... 176 (was
 # 128),
 # YOU CAN THROW... 144 (was 128), THE FLOWERS ARE... 144 to the end (was 192). (The Japanese
-# schedule, 0x542C8 - Japanese consoles - is unchanged.)
+# consoles' schedule, at 0x542C8, is unchanged.)
 STARTS = [  # (address of the cmpi.w's immediate, old start, new start)
     (0x544F8, 640, 736),   # WHEN BLUE IS LITTLE ...
     (0x54500, 576, 592),   # BUT HE CANNOT ATTACK.

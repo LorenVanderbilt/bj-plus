@@ -35,8 +35,8 @@ CINEMA = 0x15472
 CLEAR_TEXT = 0x15696   # blanks the text layer
 START_GAME = 0x10CE8   # runs a whole game; the caller tail-jumps here when a start button was pressed
 SYSTEM_MODE = 0x10FD82
-ARCADE_LIKE_HOME = True       # the arcade (MVS) runs the home console's flow too (the user, 2026-11-22: Plus on
-                              # MVS like the AES); False: the arcade keeps the original's
+ARCADE_LIKE_HOME = True       # the arcade (MVS) runs the home console's flow too, so Plus plays the same on
+                              # both; False: the arcade keeps the original's
 P1_CURRENT, P2_CURRENT = 0x10FD96, 0x10FD9C   # BIOS: buttons held (bits 4-7 = A B C D)
 START_FLAGS = 0x10FDB4                        # BIOS: bit 0 / 1 = player 1 / 2 pressed Start
 START_FLAG_OF_GAME = 0x106800                 # game: non-zero ends an attract screen / starts a game
@@ -139,11 +139,11 @@ arcade:
               expect=bytes.fromhex("4A390010F000"), why="PLAYER_START entry")
 
     if ARCADE_LIKE_HOME:
-        # The arcade: a coin in the attract (the cinema, the demo - on the title, mvs-coin-title keeps the BIOS out)
-        # starts the BIOS's request 3, whose title the original ran without music - the music stopped as the coin
-        # went in, which looked like a fault (the user, 2026-11-23). Now its title plays the title music (from the
-        # top) as the AES's does, and mvs-coin-title plays the Credit sound once the title is up (in the eyecatcher
-        # the BIOS runs request 3 twice, resetting the sound between: a sound here played twice and garbled).
+        # On the arcade, a coin during the attract's cinema or demo starts the BIOS's request 3. On the title itself,
+        # mvs-coin-title keeps the BIOS out. The original ran request 3's title without music, so the music stopped as
+        # the coin went in, which looked like a fault. Now that title plays the title music from the top as the
+        # AES's does, and mvs-coin-title plays the Credit sound once the title is up. A sound here would play twice
+        # and garble, because during the eyecatcher the BIOS runs request 3 twice and resets the sound in between.
         music = rom.place_code("""
     clr.b 26624(%%a6)                   | as at CREDIT_TITLE
     clr.w 0x10FDB6

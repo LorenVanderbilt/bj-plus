@@ -1,9 +1,11 @@
 NAME = "mvs-pause-setting"
 DESCRIPTION = "Arcade (MVS): pausing is an operator setting - PAUSE OFF / ON in the BIOS's game settings, OFF unless set - and a plain pause (no menu)"
 
-# The user, 2026-11-23: on an arcade cabinet a paused game just holds the machine, and Start is how player 2 joins,
-# so pausing (pause-start, pause-menu) is an operator's choice there: a seventh soft-DIP, PAUSE, with OFF (the
-# default) and ON. Home MVS owners can switch it on in the BIOS's settings. The home console always pauses.
+# On the arcade, pausing is an operator's setting, PAUSE, which is off by default.
+#
+# On an arcade cabinet a paused game just holds the machine, and Start is how player 2 joins, so pausing (pause-start,
+# pause-menu) is the operator's choice there: a seventh soft-DIP, PAUSE, with OFF as the default and ON. Home MVS
+# owners can switch it on in the BIOS's settings. The home console always pauses.
 #
 # The soft-DIP tables (one for Japan, one for the US and Europe: the header's pointers at SOFT_DIPS) list the
 # game's settings for the BIOS's menu: a name, special settings, ten bytes of simple settings (default in the high
@@ -13,9 +15,9 @@ DESCRIPTION = "Arcade (MVS): pausing is an operator setting - PAUSE OFF / ON in 
 # number, so PAUSE's is PAUSE_DIP (0 OFF, 1 ON).
 #
 # Pausing starts at pause-start's Start check, called from the game's main loop at CHECK_SITES (pause, unpause):
-# while the arcade's PAUSE is OFF those calls report no press. With it ON the arcade gets a plain pause (the user,
-# 2026-11-23): PAUSE, the game and music frozen, Start goes on - pause-menu's RESUME / RESTART LEVEL / QUIT TO TITLE
-# belong to the home console (quitting would throw a credit away). Its jump at PAUSE_SITE goes to its menu on the
+# while the arcade's PAUSE is OFF those calls report no press. With it ON the arcade gets a plain pause: PAUSE on
+# screen, the game and music frozen, and Start to go on. pause-menu's RESUME, RESTART LEVEL and QUIT TO TITLE belong
+# to the home console, since quitting would throw a credit away. Its jump at PAUSE_SITE goes to its menu on the
 # home console only; the arcade pauses the game's way (PAUSE_PRINT) and waits a frame at a time for the unpause
 # check, then PAUSE_END - its own loop, as pause-menu's jump overwrote the start of the game's (0x11AD0). That check
 # is a plain new press of player 1's Start: pause-start's also wants bit 0 of 0x106800 (player 1 in the game)

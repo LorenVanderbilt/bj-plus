@@ -51,8 +51,8 @@ FIX_FREE_RANGES = [(0x2FC, 0x31F), (0x360, 0x3FF), (0x321, 0x35F)]
 # Sprite tiles 0x2F9C-0x2FFF are blank in the C ROMs (the end of a bank), no frame definition uses them, and the
 # game never writes them to the sprite tables (checked through the attract cycle and several levels).
 SPRITE_FREE_START, SPRITE_FREE_END = 0x2F9C, 0x2FFF
-# The AES set's second sprite ROM pair is bigger (the user, 2026-11-08: room for new art; the ideal is real hardware,
-# and the BackBit takes bigger ROMs - Joy Joy Kid Plus's grown set works on it): c3 / c4 grow from 512 KB to
+# The AES set's second sprite ROM pair is bigger, to make room for new art. Real hardware is the aim, and the BackBit
+# takes bigger ROMs; Joy Joy Kid Plus's grown set works on it. c3 / c4 grow from 512 KB to
 # AES_C34_SIZE each, adding blank tiles 0x6000-0x7FFF, 4 MB of sprites in all. They're handed out only once the
 # free tiles above and the tile pool have run out, so nothing placed before moves. c1 / c2 can't grow: c3 / c4's tiles
 # are numbered from where c1 / c2 end. The MVS set keeps the original sizes (MAME's arcade driver insists on them):
@@ -273,7 +273,7 @@ class Rom:
 
     # A 16x16 sprite tile is 128 bytes, 64 in each ROM of its pair (c1/c2 for tiles 0-0x3FFF, c3/c4 above), in four
     # 8x8 blocks of 16 bytes: x 8-15 y 0-7, x 8-15 y 8-15, x 0-7 y 0-7, x 0-7 y 8-15. Each block row is 2 bytes in
-    # each ROM - bitplanes 0 and 1 in the first ROM, 2 and 3 in the second - with bit x of a plane = pixel x.
+    # each ROM, bitplanes 0 and 1 in the first ROM and 2 and 3 in the second, with bit x of a plane = pixel x.
     SPRITE_TILES_PER_PAIR = 0x4000
 
     def _sprite_at(self, index):

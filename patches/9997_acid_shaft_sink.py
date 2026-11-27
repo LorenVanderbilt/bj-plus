@@ -1,19 +1,19 @@
 NAME = "acid-shaft-sink"
 DESCRIPTION = "Mechanical City: all its acid sinks Blue - around a shaft he fell straight through it, and in one pit it burned him like lava"
 
-# Blue sinks in Mechanical City's acid because of its second row of cells: collision type 6 (attribute bits 4-7)
-# under the surface row's 0. Where a shaft or pillar goes down into the acid, the front layer's cells are the
-# shaft's (palette SHAFT_PALETTE) all the way down, with no collision - the acid in front of it is drawn as objects
-# - so landing there he fell through the acid and off the screen's bottom, and the same jump went one way or the
-# other depending on where he came down (the user, 2026-11-26).
+# All of Mechanical City's acid now sinks Blue the same way.
 #
-# Now a shaft cell with an acid cell of type 6 beside it in the same row (up to two cells away: the shafts are two
-# wide) takes type 6 too. Only the cells in the acid's sinking row match, so the shafts above the acid are as they
-# were.
+# Blue sinks in the acid because of its second row of cells, which have collision type 6 (attribute bits 4-7) under
+# a surface row of type 0. Where a shaft or pillar goes down into the acid, the front layer's cells are the shaft's
+# (palette SHAFT_PALETTE) all the way down, with no collision, and the acid in front of it is drawn as objects. Landing
+# there, he fell through the acid and off the bottom of the screen, so the same jump sank him or not depending on
+# where he came down. Now a shaft cell takes type 6 when an acid cell of type 6 is beside it in the same row, up to
+# two cells away since the shafts are two cells wide. Only the acid's sinking row matches, so the shafts above the
+# acid keep their cells.
 #
-# And one pit in Mechanical City 1 (area 0x12, block 15) had type BURN - lava's - on three of its surface cells, so
-# Blue burned and hopped out as in lava (the user, 2026-11-26, save new_51). Those are type 0 now, as the acid's
-# surface is everywhere else, and the acid cells under them type 6.
+# One pit in Mechanical City 1 (area 0x12, block 15) had lava's collision, BURN, on three of its surface cells, so
+# Blue burned and hopped out as he does in lava. Those cells are type 0 now, like the acid's surface everywhere else,
+# and the acid cells under them type 6.
 MAP_TABLES = {0x11: 0x95252,     # the front layers of the areas with acid (AREA 0x103005 -> its map table, read
               0x12: 0x9826C,     # from 0x100238 in saves there)
               0x1C: 0xA2ACA}

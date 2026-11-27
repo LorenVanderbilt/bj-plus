@@ -1,24 +1,27 @@
 NAME = "title-card-jingle"
 DESCRIPTION = "Stage title card: its jingle plays to the end (snare roll and all) before the stage music; a button press stops it and the iris opens with the stage music"
 
-# A stage starts with its title card and jingle (track 0x22, queued as the card appears): about 185 frames to the end
-# of its snare roll, rung out by about 205. The original card held 189 frames, then the stage music cut in.
-# stage-wipe held the card TITLE_HOLD frames (105) and started the stage music as its iris ends, ~169 frames after the
-# jingle began: in the middle of the roll (the user, 2026-11-23).
+# The stage title card's jingle now plays to the end of its snare roll before the stage music starts.
 #
-# Now (the user, 2026-11-23: the jingle may overlap the iris, not play):
-#   * the card is held HOLD_FRAMES, so the iris opens with the jingle's snare roll and ends on its last hit, when the
-#     stage music starts as before (the level builds in between, ~30 frames, the card's text on black);
-#   * a button press ends the card at once (as ever) and now also stops the jingle (PLAY_MUSIC with 0xFFFF, as the
-#     game stops music); the level builds under the card's text as always, and the stage music starts with the iris
-#     instead of at its end (SKIPPED, checked as play starts, at STARTS: stage-wipe's start, which still sees its
-#     MUSIC_DUE first).
+# A stage starts with its title card and jingle (track 0x22, queued as the card appears). The jingle reaches the end
+# of its snare roll after about 185 frames and has rung out by about 205. The original card held for 189 frames before
+# the stage music cut in. stage-wipe held it for TITLE_HOLD frames (105) and started the stage music as its iris
+# ended, about 169 frames after the jingle began, in the middle of the roll.
+#
+# Now the card is held for HOLD_FRAMES, so the iris opens with the snare roll and ends on its last hit, when the stage
+# music starts as before. The level builds in the 30 or so frames between, with the card's text on black. The jingle
+# may overlap the iris but never the stage's play.
+#
+# A button press still ends the card at once, and now it also stops the jingle with PLAY_MUSIC and 0xFFFF, the way
+# the game stops music. The level builds under the card's text as always, and the stage music starts with the iris
+# instead of at its end. SKIPPED records the press. It's checked as play starts, at STARTS, stage-wipe's start, which
+# still sees its own MUSIC_DUE first.
 HOLD = 0x13A98                 # move.w #frames,d7 ; the card's hold (stage-wipe: 105)
 ROLL = 162                     # frames from the jingle's start to its snare roll (in the game: a hit at 150-155, a
                                # gap, the roll 162-188, a last hit ringing out to ~194)
 TO_IRIS = 157 - 128            # frames from the card's end to the iris's start, measured (options_level: jingle at 528,
                                # the iris from 685 to 720 with the card held 128)
-LEAD = 6                       # frames the iris starts before the roll (the user, 2026-11-23 and -24: sooner); its 30
+LEAD = 6                       # frames the iris starts before the roll; its 30
                                # frames end late in the roll's last hit (~191), when the stage music starts
 HOLD_FRAMES = ROLL - LEAD - TO_IRIS   # 127
 BUTTON_END = 0x13B1C           # jsr <the card's end>, after a button press (the timed-out end is at 0x13AFA)

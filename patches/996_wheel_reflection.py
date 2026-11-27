@@ -5,7 +5,7 @@ import math
 from collections import Counter
 
 # The two Ferris wheels stand in the lake, their hubs on the waterline, but below it the water was plain: the wheel
-# looked stuck on rather than standing in it (the user, 2026-11-08, with a mock-up). Now the water under each wheel
+# looked stuck on rather than standing in it. Now the water under each wheel
 # shows it upside down, tinted towards the water.
 #
 # The wheels' rims and spokes are cells of the front layer's map (MAP_TABLE, blocks BLOCKS; the format is in
@@ -48,8 +48,6 @@ NEW_ENTRIES = range(2, 8)
 SURFACE_EDGE = 2
 BLEND, DARKEN = 0.5, 0.85
 RIPPLE_LINES, RIPPLE_PX, RIPPLE_BANDS = 2, 2, 8
-STAGE_AT, STAGE = 0x103005, 8
-OBJECT_LISTS = 0x60502          # stage * 16: +0 counts (a byte a block), +4 the blocks' lists (see marsh2-step)
 KINDS = 0x5F4D8                 # object kind * 4: flags (top byte) and code
 PATCH_KIND, PATCH_CODE = 0x3C4, 0x31762
 GONDOLA_DRAW = 0x31692          # jsr 0x1A49A: a gondola draws its frame (+8), unless it's under water

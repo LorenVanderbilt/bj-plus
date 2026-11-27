@@ -6,13 +6,14 @@ DESCRIPTION = "Swinging vines: hold Up / Down to slide smoothly along the vine"
 # player 1's attach flag is that segment's +52 (player 2's +53), 1 (shrunk hero) or 2 while holding, negative
 # while letting go; every frame the segment code
 # (0x4FD82) calls 0x4FE72 (player 1) / 0x4FEEE (player 2), which puts the hero at that segment's position plus
-# a fixed offset. Grabbing picks the segment touched - normally the bottom one - and the hero stays there.
+# a fixed offset. Grabbing picks the segment touched, normally the bottom one, and the hero stays there.
 #
 # Both routines start with `move.l (a5),hero` (6 bytes); that is now a call to `slide`. Pressing Up / Down
 # starts a step toward the next segment up / down the same vine (found by distance +-6 and closeness to the
 # current one); over UP_RATE / DOWN_RATE frames the hero's position is blended from the current segment to that one, and
 # at the end the attach flag is handed over (after the game's routine has added its hanging offset, which
-# it only does while the calling segment still has the flag). A step in progress always finishes; while the button is still
+# it only does while the calling segment still has the flag). A step in progress always finishes; while the button is
+# still
 # held the next one starts straight away. It stops at the bottom segment and at MIN_DISTANCE from the pivot.
 # Only vine segments with a "holding" value are touched, so letting go works as before.
 # The hero's animation on a vine: the hanging state (+104 = 20) climbs (animation 0x1B, else 0x1C hanging still)

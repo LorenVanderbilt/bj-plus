@@ -40,7 +40,8 @@ SEEN = 0x10E9F8              # spare RAM, per player: the frame the throw was la
                              # counts between two frames of the same throw, not the press that started it
 
 
-SECOND = r"""| Z set if player d0 (0 / 1) may throw a second acorn now: level 3, their own slot taken, none of theirs in the pool
+SECOND = r"""| Z set if player d0 (0 / 1) may throw a second acorn now: at level 3, with their own slot taken and
+| none of theirs in the pool
 second:
     movem.l %%d0-%%d1/%%a0-%%a1,-(%%sp)
     lea 0x%(own1)X(%%a6),%%a0

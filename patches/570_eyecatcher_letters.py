@@ -1,9 +1,11 @@
 NAME = "eyecatcher-letters"
 DESCRIPTION = "The boot logo's MAX 330 MEGA / PRO-GEAR SPEC lettering as Joy Joy Kid has it (Blue's Journey's G of MEGA had a crooked bottom)"
 
-# The user, 2026-11-10: the bottom of the G in MEGA is crooked. The BIOS's eyecatcher draws MAX 330 MEGA / PRO-GEAR
-# SPEC (fix rows 16-19) from the cartridge's own S ROM tiles 0x005-0x107, so each game carries its own copy - and
-# Blue's Journey's has a few stray pixels, the G's bottom (0x040 / 0x05F, fix 24-25,17) worst. Joy Joy Kid (the same
+# The boot eyecatcher's MAX 330 MEGA logo loses its stray pixels, such as the crooked bottom of the G in MEGA.
+#
+# The BIOS's eyecatcher draws MAX 330 MEGA / PRO-GEAR SPEC (fix rows 16-19) from the cartridge's own S ROM tiles
+# 0x005-0x107, so each game carries its own copy. Blue's Journey's has a few stray pixels, worst at the G's bottom
+# (tiles 0x040 and 0x05F, fix columns 24-25, row 17). Joy Joy Kid (the same
 # year, ../jjk-plus) has them clean: the 7 tiles that differ from its S ROM take its pixels (palette index per pixel,
 # "." = 0), so the logo matches Joy Joy Kid's exactly. The game itself doesn't draw these tiles.
 TILES = {

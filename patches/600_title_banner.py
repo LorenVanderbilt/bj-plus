@@ -523,7 +523,7 @@ lift:                                   | the bird (a0) drawn after the banner
 2:  addq.w #1,%%d3
     cmpi.w #%(slot)d,%%d3
     bcs 1b
-    move.w #0x%(bird_scb3)X,0x3C0000    | not found: ours hidden
+    move.w #0x%(bird_scb3)X,0x3C0000    | not found: the banner's bird hidden
     move.w #0,0x3C0002
     bra 9f
 3:  move.w #%(bird_slot)d,%%d2         | its 2 columns (2 tiles tall) copied, the game's hidden

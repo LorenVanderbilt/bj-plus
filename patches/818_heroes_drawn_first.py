@@ -1,51 +1,56 @@
 NAME = "heroes-drawn-first"
 DESCRIPTION = "The heroes are drawn first each frame, so their sprites are written before the picture starts (no tearing on busy screens); ordinary objects skip hero-big-art's draw hook"
 
-# The user, 2026-11-17: on a busy screen by the lava cave's goal, Blue tore for a frame at a time - a strip of him a
-# few lines tall shifted sideways - when he was high on the screen. The game writes its sprites each frame while the
-# picture is already being drawn: the front group's objects in their sorted order (+0x28, highest first), each taking
-# the next sprites up from the group's first (0x1002E4). Blue (0x80) comes after the fire, the goal stalk and the
-# other 0xFD objects, so on busy frames his writes landed on lines 14-32, and when he was that high the beam caught
-# his columns half written (measured on the user's slow_goal recording).
+# The heroes' sprites are written first each frame, before the picture starts, so Blue no longer tears on busy
+# screens.
 #
-# So the front group is drawn in three passes (GROUP_START, as the group starts): the heroes' run of the list first,
-# in HERO_ROOM sprites from HEROES_FROM; then what's before them in the list, from the group's own first sprite up to
-# HEROES_FROM; then what's after them, from HEROES_FROM + HERO_ROOM on (the game's own pass, so the group's end word
-# is its real end, as drown-in-front and sold-out-stamp expect). Each part keeps its order and its place in the sprite
-# numbers, so what's in front of what is as it was; only the heroes' writing moves forward, and the objects before
-# them wait only as long as the heroes take to draw. (Moving the heroes to the list's start put them behind
-# everything in the group, the leaves he climbs past and the fire; drawing the heroes and everything after them first
-# left the objects before them - a bird at the top of the screen - torn instead.)
+# On a busy screen by the lava cave's goal, Blue tore for a frame at a time when he was high on the screen: a strip of
+# him a few lines tall shifted sideways. The game writes its sprites each frame while the picture is already being
+# drawn. The front group's objects go in their sorted order (+0x28, highest first), each taking the next sprites up
+# from the group's first (0x1002E4). Blue (0x80) comes after the fire, the goal stalk and the other 0xFD objects, so on
+# busy frames his writes landed on lines 14-32, and when he was that high the beam caught his columns half written.
+# That was measured on the slow_goal recording.
 #
-# The sprite numbers have to stay put from frame to frame: the objects after the heroes are written late, after the
-# picture has started, so a sprite that held part of Blue last frame and another object's this frame showed Blue's
-# old column, chained onto him, at the top of the picture (the user saw a second Blue beside him). So the heroes always
-# have HERO_ROOM sprites (what they don't use cleared in the vblank, right after them), and HEROES_FROM only moves
-# when the objects before them come within 4 sprites of it (then to their end + MARGIN; they're clipped beyond it for
-# that frame), or when the group would reach CEILING (the gap and the heroes' room push everything after them up). The
-# split is made whenever a hero is drawn: switching it on and off would renumber things too. Sprites last frame used
-# that nothing uses now are cleared by the game's end-of-pass clearing: each pass's "end last frame" word is raised
-# to cover what a move of HEROES_FROM left behind.
+# So the front group is drawn in three passes, set up as the group starts (GROUP_START). The heroes' run of the list
+# goes first, into HERO_ROOM sprites from HEROES_FROM. Then come the objects before them in the list, from the group's
+# own first sprite up to HEROES_FROM. Last come the objects after them, from HEROES_FROM + HERO_ROOM on. That last pass
+# is the game's own, so the group's end word is its real end, as drown-in-front and sold-out-stamp expect. Each part
+# keeps its order and its place in the sprite numbers, so what's in front of what is unchanged. Only the heroes'
+# writing moves earlier, and the objects before them wait only as long as the heroes take to draw. Moving the heroes
+# to the start of the list put them behind everything in the group, such as the leaves he climbs past and the fire.
+# Drawing the heroes and everything after them first left the objects before them torn instead, such as a bird at the
+# top of the screen.
 #
-# Slowdown (2026-11-22): hero-big-art's draw hook (DRAW_SITE, in the drawing routine) ran for every object drawn,
-# though only the heroes, an enemy a hero carries and Red need it - 3-4% of a busy frame. The game's own two
-# instructions are put back there, and the objects that need the hook are drawn through it one at a time (`one`:
-# what the loop does for an entry, returning through the loop's own after-object step, 0xA3FE, which
-# drown-in-front's lava cover and hero-big-art's big frames both use). The heroes' pass is always drawn that way.
-# While a hero carries an enemy (CARRYING) the rest of the front group is too, object by object, and while Red may
-# be about (hero-big-art has him noted, RED_OBJ, or an object other than the heroes took a player 2 frame in the
-# animation step within the last RED_HOLD frames: STEP_SITES) every group is - as slow as before, but only then.
-# Likewise drown-in-front's step after each object (AFTER_OBJECT): it only notes a burning hero's sprites, so the
-# game's own instructions are back there too, and `one` returns through drown-in-front's step instead (hero-big-art's
-# two uses of the loop's return address, BIG_RETURN, now name that step: its big frames are drawn only through `one`).
+# The sprite numbers have to stay put from frame to frame. The objects after the heroes are written late, after the
+# picture has started, so a sprite that held part of Blue last frame and another object this frame showed Blue's old
+# column chained onto him at the top of the picture, as a second Blue beside him. So the heroes always get ROOM
+# sprites, and whatever they don't use is cleared in the vblank right after them. HEROES_FROM moves only when the
+# objects before the heroes come within 4 sprites of it, and then to their end + MARGIN, with anything beyond clipped
+# for that frame. It also moves down when the group would reach CEILING, since the gap and the heroes' room push
+# everything after them up. When CEILING forces it down, it goes DROP further so it needn't move again every frame.
+# ROOM is HERO_ROOM while player 2 has been drawn in the last P2_HOLD frames, and ONE_ROOM otherwise. The split is
+# made whenever a hero is drawn, since switching it on and off would renumber things too. Sprites used last frame
+# that nothing uses now are cleared by the game's end-of-pass clearing: each pass's end-last-frame word is raised to
+# cover whatever a move of HEROES_FROM left behind.
 #
-# Out of room (2026-11-24): an object wider than the sprites left before a pass's limit sent the game to the group's
-# end (OUT_OF_ROOM) from inside the loop, which then went on with the next object - after the end's clearing had
-# set the sprite counter to 0 (it clears with d1). The game's own groups never ran out, but the before part, with
-# HEROES_FROM held down by CEILING, does when the goal's bells crowd in ahead of Blue (the user's goal_vanish): the
-# next object went to sprites 0-3 and the pass's end, at 4, had everything from there round to sprite 4 cleared -
-# the level's layers gone for the frame. Now such an object is just skipped (an rts back into the loop), as the
-# loop's step after an object expects; narrower ones after it may still fit.
+# hero-big-art's draw hook (DRAW_SITE, in the drawing routine) used to run for every object drawn, though only the
+# heroes, an enemy a hero carries and Red need it. That cost 3-4% of a busy frame. The game's own two instructions are
+# put back there, and the objects that need the hook are drawn through it one at a time by `one`. It does what the
+# loop does for an entry and returns through the loop's after-object step, 0xA3FE, which drown-in-front's lava cover
+# and hero-big-art's big frames both use. The heroes' pass is always drawn that way. While a hero carries an enemy
+# (CARRYING), the rest of the front group is drawn object by object too. While Red may be about, every group is: that
+# is when hero-big-art has him noted (RED_OBJ), or when an object other than the heroes took a player 2 frame in the
+# animation step (STEP_SITES) within the last RED_HOLD frames. Then it's as slow as before, but only then.
+# drown-in-front's step after each object (AFTER_OBJECT) only notes a burning hero's sprites, so the game's own
+# instructions are back there too, and `one` returns through drown-in-front's step instead. hero-big-art's two uses of
+# the loop's return address (BIG_RETURN) now name that step, so its big frames are drawn only through `one`.
+#
+# An object wider than the sprites left before a pass's limit sent the game to the group's end (OUT_OF_ROOM) from
+# inside the loop, which then went on with the next object after the end's clearing had set the sprite counter, d1, to
+# 0. The game's own groups never ran out, but the before part does when the goal's bells crowd in ahead of Blue. The
+# next object then went to sprites 0-3, and the pass's end at 4 had every sprite from there round to sprite 4 cleared,
+# so the level's layers vanished for the frame. Now such an object is skipped, with an rts back into the loop, as the
+# loop's step after an object expects, and narrower objects after it may still fit.
 GROUP_START = 0xA3BC         # jsr <drown-in-front's grp_start> - the drawing loop, starting a group (a0 = its
                              # descriptor + 8, d2 / d0 its list's first / last entry, d1 its first sprite)
 DRAW_GROUP = 0xA3AA          # the drawing loop, from a0 = a group descriptor (list's first and last entry, first
@@ -59,11 +64,11 @@ RAM = 0x10D5C0               # spare RAM: +0 the heroes' descriptor, +10 the bef
 HERO_DESC, BEFORE_DESC = RAM, RAM + 10   # last frame at +8), +20 HEROES_FROM last frame (0: not split), +22 the
 OLD_FROM, HS, HE, START, END, FIRST = (RAM + 20, RAM + 22, RAM + 24,   # heroes' first and last entry, +26 / +28
                                        RAM + 26, RAM + 28, RAM + 30)   # the list's, +30 the group's first sprite
-HERO_ROOM = 12               # sprites for the heroes' run, used or not (Blue's big art: 3-6 columns), with two players
-ONE_ROOM = 6                 # ... with one: player 2's hero not drawn for P2_HOLD frames (ROOM: this frame's)
+HERO_ROOM = 12               # sprites for the heroes' run with two players, used or not (Blue's big art is 3-6 wide)
+ONE_ROOM = 6                 # with one, when player 2's hero hasn't been drawn for P2_HOLD frames
 P2_HOLD = 600
 SLACK = 2                    # sprites the after part may grow by from frame to frame before it reaches CEILING
-DROP = 6                     # pushed down by CEILING, HEROES_FROM goes this much further (not into the before part)
+DROP = 6                     # how much further HEROES_FROM goes when CEILING pushes it down, short of the before part
 MARGIN = 16                  # sprites the objects before the heroes may grow by before HEROES_FROM moves
 DRAW_SITE = 0xA428           # in the drawing routine: hero-big-art's jsr <its draw hook> ; nop - the game's own
 GAME_DRAW = bytes.fromhex("36280008 2A733000".replace(" ", ""))   # move.w 8(a0),d3 ; move.l (a3,d3.w),a5
@@ -84,11 +89,11 @@ ONE_PREV, RED_SEEN, FLAGS = RAM2, RAM2 + 2, RAM2 + 3   # (a countdown byte), +3 
 ROOM, P2_SEEN = RAM2 + 4, RAM2 + 6   # words: the heroes' room this frame; frames left counting player 2 as playing
 OUT_OF_ROOM = 0xA440         # the drawing routine: bcs <the group's end> when an object is wider than the room left
 OBJECT_DONE = 0xA424         # an rts: back into the loop, for the next object
-CEILING = 312                # the group stays below this: sprites from 312 are other code's (pause-menu's box,
-                             # hud-crumble's flecks, sold-out-stamp's stamps). It was 300, but a goal's crowd (the
-                             # bells, the rings, Blue, a few enemies: about 96 sprites from 200) then didn't fit with the
-                             # heroes' room and the gap: HEROES_FROM was pushed about nearly every frame, and Blue and
-                             # the top bell flickered (the user's goal_vanish, 2026-11-24)
+CEILING = 312                # the group stays below this; sprites from 312 on belong to pause-menu's box,
+                             # hud-crumble's flecks and sold-out-stamp's stamps. At 300, a goal's crowd of about 96
+                             # sprites from 200 (the bells, the rings, Blue and a few enemies) didn't fit with the
+                             # heroes' room and the gap, HEROES_FROM moved nearly every frame, and Blue and the top bell
+                             # flickered
 
 
 def apply(rom):

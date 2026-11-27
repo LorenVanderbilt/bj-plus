@@ -1,19 +1,21 @@
 NAME = "hud-safe-area"
 DESCRIPTION = "HUD inside a CRT's safe area: the old layout's cells cleared once, for saves made before it moved"
 
-# On a real TV the picture's edges are cropped, and the HUD sat at them (the user, on the BackBit). Its score,
-# flowers, lives and hearts now sit two columns in, on the same rows, and the item bars a column in; `hud`
-# (patches/500_hud.py) has the positions. The boundary is the CRT-safe area measured from Riding Hero
-# (../neogeo-notes/findings.md: columns 3-36, rows 4-28; columns 2-37, rows 3-29 at the most). The score lines stay
-# in rows 2-3, level with TIME, above even the outer limit: the user's call on their CRT, where they fit. The two
-# players' item bars together reach columns 2-37, since they don't fit side by side inside 3-36.
+# The HUD sits inside a CRT's safe area, and saves made before it moved get the old layout cleared once.
+#
+# A real TV crops the picture's edges, and the HUD sat right at them. Its score, flowers, lives and hearts now sit two
+# columns in, on the same rows, and the item bars one column in; `hud` (patches/500_hud.py) has the positions. The
+# boundary is the CRT-safe area measured from Riding Hero (../neogeo-notes/findings.md): columns 3-36 and rows 4-28,
+# or columns 2-37 and rows 3-29 at the most. The score lines stay in rows 2-3, level with TIME and above even the
+# outer limit, since on a CRT they fit there. The two players' item bars together reach columns 2-37, because they
+# don't fit side by side inside 3-36.
 #
 # A save state made before the move still has the old layout's tiles in the fix layer, and the HUD redraws only its
 # new cells. So on the first frame of play after a load (the HUD's call in the gameplay loop, HUD_CALL), every cell
 # the old layout used and the new one doesn't (OLD - NEW) is blanked, once (DONE). The attract's RAM clear resets
 # DONE, but in a fresh game those cells are blank already. It waits while stage-wipe's black cover is up or its iris
-# runs (WIPE_ON): a fresh stage's first frames of play come then, and blanking those cells punched holes in the
-# cover (the user, on the Retroid, 2026-11-09).
+# runs (WIPE_ON). A fresh stage's first frames of play come then, and blanking those cells punched holes in the
+# cover, as seen on a Retroid.
 #
 # The lottery's text box now overlaps the flowers and lives too, but the HUD is hidden from ROUND CLEAR until the
 # next stage (hud's TIMER_HIDDEN), so in play nothing shows under it. Only a save made mid-lottery before that hiding

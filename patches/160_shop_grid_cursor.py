@@ -138,7 +138,8 @@ def apply(rom):
             "anim_tab:\n" + "".join("    .word %s\n" % ",".join("0x%04X" % c for c in row) for row in animation()))
 
     # RAM (bytes from RAM): +0/+1 each player's box (8 = the shopkeeper; +18/+19 the box she was reached from),
-    # +2/+3 last frame's joystick, +4..+11 the frame number each player's pointer last ran (long each), +12/+13 the boxes the frames are drawn on (0xFF none), +14 word
+    # +2/+3 last frame's joystick, +4..+11 the frame number each player's pointer last ran (long each), +12/+13 the
+    # boxes the frames are drawn on (0xFF none), +14 word
     # 0x5AA5 while the palettes are saved, +16 word animation step, +0x20.. the saved palettes (32 bytes each)
     src = r"""
 | ---- replaces jsr 0xB642 in the pointer's per-frame code: a5 = pointer object, a4 = player block.

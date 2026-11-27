@@ -25,7 +25,8 @@ FIXES = [   # (string address, old phrase, new phrase)
     (0x27392, "WHERE ARE YOU GOING", "WHERE ARE YOU GOING?"),
     (0x27620, "GRAB A RIDE", "GRAB A RIDE?"),
     (0x280C2, "LOSTER.", "LOSER."),
-    # each player's continue prompt by the HUD (centred in 14): CONTINUE? (the continue screen's own: `continue-question`)
+    # each player's continue prompt by the HUD (centred in 14): CONTINUE? (the continue screen's own:
+    # `continue-question`)
     (0x12005, "   CONTINUE   ", "  CONTINUE?   "), (0x1265B, "   CONTINUE   ", "  CONTINUE?   "),
     (0x28168, "AWAY FROM ME", "AWAY FROM ME?"),
     (0x281E0, "CHOICE.I'LL FIGHT.", "CHOICE. I'LL FIGHT"),
@@ -63,7 +64,8 @@ STRINGS = [
     # his name, as the quiz's answers: HOHOPPEY / PECULU / PUCAMONMME, romanized again from the Japanese
     # (ポポッペー, ピッキュル, プカモンメ)
     (0x261CA, ["  POPOPPE", "  PIKKYURU", "  PUKAMONME"]),
-    # his greeting's choices (the greeting itself is in RELOCATED: quiz_greeting), closer to the Japanese (クイズじいさん, "Quiz Grandpa"; わかった / いやだ！)
+    # his greeting's choices (the greeting itself is in RELOCATED: quiz_greeting), closer to the Japanese (クイズじいさん,
+    # "Quiz Grandpa"; わかった / いやだ！)
     (0x25E66, ["  GOT IT!", "  NO WAY!"]),
     # his first question: a giveaway (he's asked just the one) - was FIRST QUESTION IS, HOW MANY / QUESTIONS HAVE
     # YOU ANSWERED (zero, as worded; the Japanese is the old "question 1: which question is this?" joke) - and its

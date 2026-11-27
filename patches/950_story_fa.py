@@ -1,8 +1,10 @@
 NAME = "story-fa"
 DESCRIPTION = "Story cinema: Princess Fa glides in beside Blue as BLUE LOVES PRINCESS FA starts (her continue-screen art, shrunk)"
 
-# The user, 2026-11-12: the continue screen's big Fa, brought into the story's Blue scene. She glides in from the
-# right as its second line (BLUE LOVES PRINCESS FA / OF RAGUY'S ROYAL FAMILY.) starts, and stops beside Blue.
+# The continue screen's big Fa appears in the story's Blue scene.
+#
+# She glides in from the right as the scene's second line (BLUE LOVES PRINCESS FA / OF RAGUY'S ROYAL FAMILY.) starts,
+# and stops beside Blue.
 #
 # The continue screen builds her from four objects (its 0xA158 records at 0x34566 ...): her top (frame 0x33C0,
 # palette 0xA6), her bottom (0x3428, palette 0x81), her eyes (0x33C4 ...) and her mouth (0x33D8 ...), placed relative
@@ -10,9 +12,9 @@ DESCRIPTION = "Story cinema: Princess Fa glides in beside Blue as BLUE LOVES PRI
 # in the story, so the frames show in her colours as they are.
 #
 # Line 1's countdown object (0x35772) clears the box (LINE2, jsr 0x34ED4) and prints line 2: there the parts are made
-# (0xA158, in free object slots from SLOTS), shrunk by SHRINK (the object's +0x26: width 0-15 in its high nibble, the low nibble 0xF for an even shrink;
-# +0x27: height 0-255)
-# with their offsets from her top scaled to match, starting off the right edge (START_X). Each frame their code moves
+# (0xA158, in free object slots from SLOTS), shrunk by SHRINK. The object's +0x26 holds the width, 0-15, in its high
+# nibble, with 0xF in the low nibble for an even shrink, and +0x27 the height, 0-255. Their offsets from her top are
+# scaled to match, starting off the right edge (START_X). Each frame their code moves
 # them STEP left until her top reaches TARGET_X (each part's own stop is kept at +0x10).
 ENABLED = False               # parked 2026-11-12 (the background scroll and her faces still to work out); True to
                               # try it again

@@ -14,10 +14,11 @@ import random
 # the drawing loop's last count in both lists is set to the top, so its next frame clears every sprite above what it
 # draws, the stamps included.
 #
-# The sign is ART if it exists: since 2026-11-24 a torn, curled sheet of paper with SOLD OUT inked on it (the user:
-# a fairy-tale look, greens and browns; Almendra Bold, an open-licence font, rendered at this size), in its own
-# colours (the PNG's), in palette ART_PALETTE - empty in the shop; sold-out-colours loads it there while the shop is
-# up. (Before, a red rubber stamp in fix palette 4: art/shop/sold_out_red_stamp.png.) Without ART it's drawn here:
+# The sign is ART if it exists: since 2026-11-24 a torn, curled sheet of paper with SOLD OUT inked on it, for a
+# fairy-tale look in greens and browns, lettered in Almendra Bold (an open-licence font) rendered at this size. It
+# keeps the PNG's own colours, in palette ART_PALETTE, which is empty in the shop; sold-out-colours loads it there
+# while the shop is up. Before that it was a red rubber stamp in fix palette 4 (art/shop/sold_out_red_stamp.png).
+# Without ART it's drawn here:
 # a frame and SOLD OUT in a bold 5x7 hand, tilted RISE pixels up to the right with each letter kept whole on its own
 # step, and a few pixels missing from the frame for wear, red from fix palette 4, the hearts' palette, entry RED.
 ART = "art/shop/sold_out.png"  # up to 64 x 48, colour 0 clear (up to 15 others), centred on each box; without it

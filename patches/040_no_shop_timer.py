@@ -21,7 +21,7 @@ SHOPS = [
 
 # Three of these are NPC yes/no screens ("SEE THE LARGE RIVER AHEAD?", "AREN'T YOU BLUE...", the riddle man)
 # whose digits went in a small box at the top right (fix-layer 0x7404). The box is part of the brick-wall
-# background map that every NPC screen shares - the ones that still count down need it - so instead of
+# background map that every NPC screen shares, and the ones that still count down need it. So instead of
 # editing the map, these screens paint bricks over it just before their fade-in (`jsr 0x1572C`), right
 # after the wall has been decoded - painting it later, where the digits used to be drawn, left the box on
 # screen for the ~1 s fade. The wall is drawn into full-height background sprite strips; the box covers
