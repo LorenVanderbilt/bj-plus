@@ -110,7 +110,7 @@
   "gameover-smog": [["0x0ED764", 4122]],
   "title-card-jingle": [["0x0EB4B0", 100]],
   "sold-out-colours": [["0x0EB520", 64]],
-  "goal-enemies-vanish": [["0x0EE780", 98]],
+  "goal-enemies-vanish": [["0x0EED00", 122]],
   "acid-shaft-sink": [["0x0EE7E2", 275], ["0x0EE8F6", 275], ["0x0EEA0A", 280], ["0x0EEB22", 270]],
   "spigot-platform": [["0x0EEC30", 14]],
   "two-player-prompt": [["0x0E5870", 88], ["0x0E58C8", 46]]
