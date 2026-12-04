@@ -58,26 +58,37 @@ FIRST_SLOT = 160               # our sprites, back to front, from here (the scen
 # the layers, back to front: (pieces [(art, x in the period, baseline y, emits)], period px (0: still), speed in
 # 1/256 px a frame); the smoke's sprites go between SMOKE_AFTER and the next
 LAYERS = [
-    ([("smokestack", 10, 84, "steam")], 90, 64),
-    ([("factory row", 40, 91, None)], 120, 84),
-    ([("single building", 100, 91, None)], 240, 84),
-    ([("tower", 40, 100, "smoke"), ("single building", 40 + 19, 100, None), ("tower", 190, 100, "smoke")], 300, 128),
-    ([("rock", 260, 99, None)], 480, 128),
+    ([("smokestack", 10, 84, "steam")], 90, 48),
+    ([("factory row", 40, 91, None)], 120, 63),
+    ([("single building", 100, 91, None)], 240, 63),
+    ([("tower", 40, 100, "smoke"), ("single building", 40 + 19, 100, None), ("tower", 190, 100, "smoke")], 300, 96),
+    ([("rock", 260, 99, None)], 480, 96),
     ([("helmet", 253, 113, None)], 0, 0),
 ]
 SMOKE_AFTER = 3
+SMOKE_LIFT = 4                 # px the tall towers' puffs start above the stack's top
+PREWARM = 320                  # frames of the scene run at the set-up, while the screen is black: a puff's life, so
+                               # the towers' smoke is already up when it fades in
+WATCHDOG = 0x300001
+# The puffs grow (and shrink away) through sizes drawn at build time (PUFF_SIZES, px), each puff shown at full scale
+# in the drawn size nearest its own. The hardware's shrink dropped whole rows and columns, which broke up the puffs'
+# edges as they grew.
+PUFF_SIZES = [4, 7, 10, 13, 16, 19, 22, 25, 28, 32]
 GROUND_Y = 79
-BANDS = [(0, 16, 74), (16, 33, 128)]  # rows of the ground's art, speed
-BANK_TOP, BANK_DRIFT, BANK_AMP, BANK_WAVES, BANK_ROLL = -8, 64, 3, 1.0, 64
+BANDS = [(0, 16, 56), (16, 33, 96)]  # rows of the ground's art, speed
+BANK_TOP, BANK_DRIFT, BANK_AMP, BANK_WAVES, BANK_ROLL = -8, 48, 3, 1.0, 64
 FLOOR = [range(0x1E70, 0x1E76), range(0x1E68, 0x1E6E), range(0x1E60, 0x1E66)]   # top to bottom, before the flip
 FLOOR_PALETTE = ["806B", "3FEE", "CFEE", "CFDD", "7FBB", "7FAA", "7F99", "FF88", "3F77", "CE77", "BE66", "CD66",
                  "BD55", "CC55", "BC44", "CB44"]
 SMOG_LIGHT, SMOG_DARK = (106, 131, 74), (32, 57, 0)
 # puffs (speeds in 1/32 px a frame, on top of the layer's they come from; sizes of 255): every / beat in frames
-SMOKE = dict(pool=6, every=48, start=70, grow=3, life=600, vx=(3, 8), vy=(3, 6), size=(255, 255))   # (full size
-                               # at the end: the hardware's shrink drops whole rows and columns, roughening outlines -
-                               # a smaller puff is drawn smaller in its art, art/gameover_smog/smog_puff*.png)
-STEAM = dict(pool=8, beat=90, burst=(0, 9, 18), start=64, grow=4, life=300, vx=(0, 0), vy=(3, 5), size=(128, 166))
+SMOKE = dict(pool=24, every=50, start=32, grow=6, life=320, fade=64, vx=(3, 8), vy=(4, 6), size=(255, 255))
+# The smoke is a stream: a puff every 44 frames, each starting tiny at the stack's lip and growing
+# slowly, so they overlap into one plume blown back. In its last `fade` frames a puff shrinks away instead of
+# vanishing whole. A puff is 32 lines tall at any size, and the busiest lines held 65 sprites of the 96 before the
+# stream, so it can't be much denser.
+STEAM = dict(pool=8, beat=90, burst=(0, 9, 18), start=64, grow=4, life=300, fade=0, vx=(0, 0), vy=(3, 5),
+             size=(128, 166))
 RAM = 0x10E400                 # spare RAM, to 0x10E5FF (the attract cycle's start clears it)
 ON, PAL_DUE, TICK, SEED = RAM, RAM + 1, RAM + 2, RAM + 4
 BANK_OFF, BANK_ROLL_AT, BANK_SHOWN = RAM + 8, RAM + 12, RAM + 14
@@ -119,6 +130,35 @@ def tiles_of(rom, rgba, palettes, why):
             px = [[nearest(rgb, palettes[p]) if a >= 128 else 0 for rgb, a in row] for row in cell]
             out[c, r] = (rom.add_sprite_tile(px, why=why, share=True), p)
     return out, cols, rows
+
+
+def puff_frames(rgba, cols):
+    """A puff's art (32 x 32) drawn at each of PUFF_SIZES, centred in 32 x 32, as colour indices into cols: the shape
+    where the art's pixels cover at least half of a pixel, each the colour of the art's pixel at its middle (the
+    average of those it covers, if that one's clear)."""
+    used = {nearest(rgb, cols) for row in rgba for rgb, a in row if a >= 128}
+    frames = []
+    for size in PUFF_SIZES:
+        cells = {}
+        for y in range(size):
+            for x in range(size):
+                y0, y1, x0, x1 = y * 32 / size, (y + 1) * 32 / size, x * 32 / size, (x + 1) * 32 / size
+                total, rgb = 0.0, [0.0, 0.0, 0.0]
+                for sy in range(int(y0), min(32, math.ceil(y1))):
+                    for sx in range(int(x0), min(32, math.ceil(x1))):
+                        w = (min(y1, sy + 1) - max(y0, sy)) * (min(x1, sx + 1) - max(x0, sx))
+                        c, a = rgba[sy][sx]
+                        if a >= 128:
+                            total += w
+                            rgb = [v + w * cv for v, cv in zip(rgb, c)]
+                if total >= 0.5 * (32 / size) ** 2:
+                    c, a = rgba[min(31, int((y + 0.5) * 32 / size))][min(31, int((x + 0.5) * 32 / size))]
+                    if a < 128:
+                        c = [v / total for v in rgb]
+                    cells[x, y] = min(used, key=lambda i: sum((u - v) ** 2 for u, v in zip(c, cols[i])))
+        off = (32 - size) // 2
+        frames.append([[cells.get((x - off, y - off), 0) for x in range(32)] for y in range(32)])
+    return frames
 
 
 def crop(rgba):
@@ -197,7 +237,8 @@ def apply(rom):
                     slot, cols, rows, ((496 - y) & 0x1FF) << 7 | rows, words(body)))
                 instances.append("    .word %d,%d,%d,%d,%d,%d,%d,%d,0x%X\n" % (
                     li * 4, slot, x + r * period, w if period else 0, {None: 0, "smoke": 1, "steam": 2}[emits],
-                    w // 2, y + 2, (r * 37 + li * 11) & 255, ((496 - y) & 0x1FF) << 7 | rows))
+                    w // 2, y + 2 - (SMOKE_LIFT if emits == "smoke" else 0), (r * 37 + li * 11) & 255,
+                    ((496 - y) & 0x1FF) << 7 | rows))
                 slot += cols
         if li == SMOKE_AFTER:
             smoke_first = slot
@@ -225,12 +266,12 @@ def apply(rom):
     for path in PUFF_ART:
         rgba = read_rgba(os.path.join(root(), path))
         assert len(rgba) == 32 and len(rgba[0]) == 32, "%s: 32 x 32" % path
-        px = [[nearest(rgb, green) if a >= 128 else 0 for rgb, a in row] for row in rgba]   # (the smog's palette)
-        for c in range(2):
-            for r in range(2):
-                cell = [row[c * 16:c * 16 + 16] for row in px[r * 16:r * 16 + 16]]
-                used |= {v for row in cell for v in row if v}
-                puff_tiles.append(rom.add_sprite_tile(cell, why="game over: a puff", share=True))
+        for frame in puff_frames(rgba, green):
+            for c in range(2):
+                for r in range(2):
+                    cell = [row[c * 16:c * 16 + 16] for row in frame[r * 16:r * 16 + 16]]
+                    used |= {v for row in cell for v in row if v}
+                    puff_tiles.append(rom.add_sprite_tile(cell, why="game over: a puff", share=True))
     steam_cols = list(green)
     for i in used:
         steam_cols[i] = tuple(int(v + (p - v) * 0.5) for v, p in zip(green[i], (200, 210, 170)))
@@ -244,10 +285,11 @@ def apply(rom):
     rom.from_end = False
 
     def settings(d, first, ram, layer_speed):
-        return ".word %d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n    .long 0x%X\n" % (
+        return ".word %d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n    .long 0x%X\n    .word %d,%d\n" % (
             d["life"], d["start"], d["grow"], layer_speed // 8 + d["vx"][0], d["vx"][1] - d["vx"][0] + 1,
             d["vy"][0], d["vy"][1] - d["vy"][0] + 1, d["size"][0], d["size"][1] - d["size"][0] + 1,
-            {id(SMOKE): SMOG_PALETTE, id(STEAM): STEAM_PALETTE}[id(d)] << 8, first, d["pool"], ram)
+            {id(SMOKE): SMOG_PALETTE, id(STEAM): STEAM_PALETTE}[id(d)] << 8, first, d["pool"], ram,
+            d["life"] - d["fade"], 255 // d["fade"] if d["fade"] else 0)
 
     code = rom.place_code(r"""
     bra.w setup                         | (+0)
@@ -365,7 +407,12 @@ setup:
     dbf %%d0,9b
     st 0x%(pal_due)X
     st 0x%(on)X
-    bsr frame
+    move.w #%(warm)d-1,-(%%sp)          | PREWARM frames run at once, so the towers are already smoking
+0:  bsr frame
+    move.b %%d0,0x%(watchdog)X
+    subq.w #1,(%%sp)
+    bpl 0b
+    addq.l #2,%%sp
     movem.l (%%sp)+,%%d0-%%d7/%%a0-%%a5
     jmp 0x%(fade_in)X
 
@@ -514,7 +561,10 @@ pieces:
     add.w 0x%(tick)X,%%d6
     cmpi.w #1,%%d5
     bne 6f
-    andi.w #%(smoke_every)d-1,%%d6      | smoke: every SMOKE['every'] frames
+    andi.l #0xFFFF,%%d6                 | smoke: every SMOKE['every'] frames
+    divu #%(smoke_every)d,%%d6
+    swap %%d6
+    tst.w %%d6
     bne 8f
     lea smoke_set(%%pc),%%a4
     bra 7f
@@ -549,7 +599,7 @@ from_span:
     rts
 
 | a new puff at x d3, y d2 (px) from the pool a4 (its settings: life, start, grow, vx from / span, vy from / span,
-| size from / span, attribute, first sprite, count, RAM)
+| size from / span, attribute, first sprite, count, RAM, then when it starts to shrink and by how much a frame)
 new_puff:
     movea.l 24(%%a4),%%a1
     moveq #0,%%d6
@@ -584,7 +634,7 @@ new_puff:
     bne 4f
     moveq #0,%%d0
 4:  move.b %%d0,11(%%a1)
-    lsl.w #3,%%d0                       | its tiles: SCB1 of its two sprites
+    mulu #%(frames)d*8,%%d0             | its tiles (its smallest size): SCB1 of its two sprites
     lea puff_tiles(%%pc),%%a2
     adda.w %%d0,%%a2
     move.w %%d6,%%d0
@@ -617,7 +667,14 @@ pool:
     move.w 6(%%a1),%%d0
     cmp.w (%%a4),%%d0
     bcc 7f
-    moveq #0,%%d0                       | grow towards its size: by (rest + 2^grow - 1) >> grow
+    cmp.w 28(%%a4),%%d0                 | its last frames: shrinking away
+    bcs 4f
+    move.b 8(%%a1),%%d0
+    sub.b 31(%%a4),%%d0
+    bcs 7f
+    move.b %%d0,8(%%a1)
+    bra 2f
+4:  moveq #0,%%d0                       | grow towards its size: by (rest + 2^grow - 1) >> grow
     move.b 9(%%a1),%%d0
     moveq #0,%%d1
     move.b 8(%%a1),%%d1
@@ -643,18 +700,35 @@ pool:
     asr.w #5,%%d4
     cmpi.w #-24,%%d4
     blt 7f
-    moveq #0,%%d1                       | size, horizontal shrink
+    moveq #0,%%d1                       | its size: the drawn size nearest it, (size x (frames - 1) + 127) / 255
     move.b 8(%%a1),%%d1
-    move.w %%d1,%%d2
-    lsr.w #4,%%d2
-    sub.w %%d2,%%d3                     | x: its middle less half its width (2 x (shrink + 1))
-    subq.w #1,%%d3
-    move.w %%d1,%%d0
-    addq.w #1,%%d0
-    lsr.w #4,%%d0
-    sub.w %%d0,%%d4                     | y: less half its height
-    lsl.w #8,%%d2                       | SCB2: shrink, both sprites
-    move.b %%d1,%%d2
+    mulu #%(frames)d-1,%%d1
+    addi.l #127,%%d1
+    divu #255,%%d1
+    moveq #0,%%d0
+    move.b 11(%%a1),%%d0
+    mulu #%(frames)d,%%d0
+    add.w %%d1,%%d0
+    lsl.w #3,%%d0
+    lea puff_tiles(%%pc),%%a2
+    adda.w %%d0,%%a2
+    move.w %%d5,%%d0                    | SCB1 of its two sprites: those tiles
+    lsl.w #6,%%d0
+    move.w 18(%%a4),%%d1                | (attribute)
+    move.w %%d0,0x3C0000
+    move.w (%%a2)+,0x3C0002
+    move.w %%d1,0x3C0002
+    move.w (%%a2)+,0x3C0002
+    move.w %%d1,0x3C0002
+    add.w #64,%%d0
+    move.w %%d0,0x3C0000
+    move.w (%%a2)+,0x3C0002
+    move.w %%d1,0x3C0002
+    move.w (%%a2)+,0x3C0002
+    move.w %%d1,0x3C0002
+    subi.w #16,%%d3                     | x, y: its middle less half of 32
+    subi.w #16,%%d4
+    move.w #0x0FFF,%%d2                 | SCB2: full scale, both sprites
     move.w %%d5,%%d6
     add.w #0x8000,%%d6
     move.w %%d6,0x3C0000
@@ -839,7 +913,7 @@ bank_wave:
        "burst_tests": "".join("    cmpi.w #%d,%%d6\n    beq 65f\n" % b for b in STEAM["burst"]),
        "puff": PUFF, "layers": ",".join("%d,%d" % ls for ls in layer_src), "instances": "".join(instances),
        "blocks": "".join(blocks), "bands": "".join(band_src), "sky": words(sky_words),
-       "puff_tiles": words(puff_tiles),
+       "puff_tiles": words(puff_tiles), "warm": PREWARM, "watchdog": WATCHDOG, "frames": len(PUFF_SIZES),
        "smoke_set": settings(SMOKE, smoke_first, PUFFS, LAYERS[SMOKE_AFTER][2]),
        "steam_set": settings(STEAM, steam_first, PUFFS + PUFF * SMOKE["pool"], LAYERS[0][2]),
        "bank_colours": words(bank_words), "tower_colours": words(tower_words), "tower_pal": TOWER_PALETTE,
