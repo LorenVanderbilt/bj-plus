@@ -1,17 +1,22 @@
 # Blue's Journey Plus
 
 Blue's Journey (Alpha Denshi, 1990) is one of the Neo Geo's most charming platformers - and one of its roughest:
-a stiff little hero, a translation that loses the story's warmth, countdowns everywhere, and a few bugs. Blue's
+a hero drawn too small, a translation that loses the story's warmth, punishing countdowns everywhere, and a few bugs make the experience feel undercooked. Blue's
 Journey Plus is a romhack that keeps the game you remember and smooths out the rougher details: a bigger, redrawn Blue, a pause
 menu, a cleaner HUD, a retranslated script, smoother scenery and a few new secrets.
 
-It's an update to the **home console (AES) experience** - that's the version it's made and tested for. Started in
-arcade (MVS) mode, it shows a message asking for AES mode instead of running.
+While this update focuses on the **home console (AES) experience** first, you can enjoy these changes in **arcade (MVS) mode** as well.
 
 **Status: Beta 2.** Get it from the [itch.io page](https://powerwindows.itch.io/blues-journey-plus). Feedback welcome: open an issue here, or leave a
 comment on the itch.io page.
 
 ## What's changed
+
+**New in Beta 2** (the full list: [Beta 2: what's new](https://powerwindows.itch.io/blues-journey-plus/devlog))
+- Arcade (MVS) mode unlocked; an Alpha Denshi logo splash screen after the Neo Geo eye catcher; a new animated game over scene.
+- A re-designed SOLD OUT sign in the shop; Blue's idle animation redrawn; invincible Blue opens flower bulbs by touching them;
+  the fireball spigot in Mechanical City's acid works as a step; enemies on screen disappear during the goal animation.
+- Less slowdown, and fixes for glitches that only showed on a real Neo Geo (speckles, streaks, tearing).
 
 **Blue**
 - Blue is drawn with his big, detailed artwork all the time - redrawn throws, idle, ocarina, swimming, climbing,
@@ -32,7 +37,7 @@ comment on the itch.io page.
 - Boots straight to the title; a title menu with NEW GAME and OPTIONS (level select, difficulty, a sound test with
   named tracks).
 - A redesigned HUD during gameplay is more organized and minimal so you can focus on the game, and stays inside a
-  real TV's picture.
+  real TV's picture without bleeding over into the overscan area.
 - Screen transitions have been cleaned to not show brief graphic cycling, and iris transitions added to start of level.
 - In two-player games, the CONTINUE? prompt sits cleanly over the HUD.
 
@@ -41,10 +46,10 @@ comment on the itch.io page.
   personalities restored, item descriptions fixed.
 
 **Rules and timers**
-- No countdowns in the shop, the houses, the card game or the lottery.
+- No more countdowns in the shop, the houses, the card game or the lottery.
 - Losing a life keeps your flowers and items. A continue restarts the level from its beginning (boss fights
   excepted).
-- Three hearts to start on the easiest three difficulty levels; boss hits scale with the difficulty.
+- Three hearts to start on the easiest three difficulty levels; boss HP scales with the difficulty.
 - Shop prices charged now match the prices shown.
 
 **Levels**
@@ -58,12 +63,13 @@ comment on the itch.io page.
 
 You need your own copy of the MAME ROM set **bjourney** (Blue's Journey / Raguy). No game data is included here.
 
-**The easy way:** the patcher on the [itch.io page](https://powerwindows.itch.io/blues-journey-plus) runs in your browser (your files are never uploaded).
-Drop in `bjourney.zip` or a Darksoft-style `bjourney` folder, pick RetroArch, MAME, BackBit Platinum, MiSTer or
-Analogue Pocket, and download a zip laid out for that system, with a README of where it goes and which settings to
-use.
+**The easy way:** the [patcher](https://lorenvanderbilt.github.io/neogeo-patcher/?game=bjplus) runs in your browser
+(your files are never uploaded). Drop in `bjourney.zip` or a Darksoft-style `bjourney` folder, pick RetroArch, MAME,
+BackBit Platinum, MiSTer or Analogue Pocket, and download a zip laid out for that system, with a README of where it
+goes and which settings to use.
 
-**By hand:** the xdelta download (on the itch.io page) has a patch per file, the original files' checksums and the
+**Offline or by hand:** the patch kit on the [itch.io page](https://powerwindows.itch.io/blues-journey-plus) has the
+same patcher as one file that works offline, plus an xdelta patch per file, the original files' checksums and the
 same per-system steps. The patches change these files of the set; check yours match before patching:
 
 | File | Size | CRC32 | SHA-1 |
@@ -76,8 +82,17 @@ same per-system steps. The patches change these files of the set; check yours ma
 | 022-c3.c3 | 524288 | 66e69753 | 974b823fc62236fbc23e727f25b61a805a707a9e |
 | 022-c4.c4 | 524288 | 71bfd48a | 47288be69e6992d09ebef108b4de9ffab6293dc8 |
 
-Play it as the Neo Geo **AES** (home console): in MAME, `mame aes -cart bjourney`; elsewhere, set the emulator's or
-cart's Neo Geo mode / BIOS to AES.
+Play it as the Neo Geo **AES** (home console) or **MVS** (arcade). Elsewhere, set the emulator's or cart's Neo Geo
+mode to AES or MVS. In MAME, run one of these from the folder that holds the patcher's `bjplus` folder, with your
+own roms folder (the one with neogeo.zip and aes.zip) after the `;`:
+
+```
+mame aes -hash bjplus -rompath "bjplus;/path/to/your/roms" -cart bjourney
+mame neogeo -hash bjplus -rompath "bjplus;/path/to/your/roms" -cart1 bjourney
+```
+
+`-hash bjplus` is needed because the Plus graphics files are bigger than the original's, and MAME refuses them
+without it. Don't run plain `mame bjourney`: that loads only part of the graphics.
 
 **Tested on:** a real Neo Geo on a CRT (BackBit Platinum), RetroArch FinalBurn Neo on a Retroid Pocket, the Analogue
 Pocket, and MAME on macOS. MiSTer should work but is untested - reports welcome.
@@ -96,7 +111,7 @@ You need Python 3, [ngdevkit](https://github.com/dciabrin/ngdevkit)'s `m68k-neog
 - `tools/hackbuild.py` - the build. `tools/regress.py` plays every test clip and save headless and compares the
   screens with the last accepted run (`tests/clips.txt`). `tools/release.py` makes the release files: the web
   patcher's copy for this game (from the shared patcher, ../neogeo-patcher, next to this repo; `--publish` also
-  updates its live page), the xdelta patches and each system's package.
+  updates its live page), the patch kit download (an offline patcher, xdelta patches) and each system's package.
 - `art/` - redrawn graphics the patches read. `docs/` - notes on the game's internals.
 
 ## Credits
