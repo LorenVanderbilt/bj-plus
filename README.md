@@ -12,7 +12,7 @@ comment on the itch.io page.
 
 ## What's changed
 
-**New in Beta 2** (the full list: [Beta 2: what's new](https://powerwindows.itch.io/blues-journey-plus/devlog))
+**New in Beta 2** (the full list: [Beta 2: what's new](https://powerwindows.itch.io/blues-journey-plus/devlog/1831540/beta-2-whats-new))
 - Arcade (MVS) mode unlocked; an Alpha Denshi logo splash screen after the Neo Geo eye catcher; a new animated game over scene.
 - A re-designed SOLD OUT sign in the shop; Blue's idle animation redrawn; invincible Blue opens flower bulbs by touching them;
   the fireball spigot in Mechanical City's acid works as a step; enemies on screen disappear during the goal animation.
