@@ -1,9 +1,10 @@
 NAME = "alpha-splash"
-DESCRIPTION = "After the eyecatcher, Alpha Denshi's logo on a white screen, once per power-on"
+DESCRIPTION = "After the eyecatcher, Alpha Denshi's logo on a white screen"
 
 # After the eyecatcher, a white screen shows Alpha Denshi's logo in the middle for HOLD frames, before the attract
-# starts. It shows once per power-on. It fades in, in FADE_STEPS steps of FADE_FRAMES frames, in one of the styles
-# below (STYLE), and out more quickly, everything at once in steps of OUT_FRAMES:
+# starts. It shows whenever the BIOS has just played its eyecatcher, however often that is. It fades in, in
+# FADE_STEPS steps of FADE_FRAMES frames, in one of the styles below (STYLE), and out more quickly, everything at
+# once in steps of OUT_FRAMES:
 #   1. the whole screen comes up from black: the backdrop's white and the triangle's red rise from black together,
 #      while the letters stay black throughout, and it all goes back down to black;
 #   2. the white screen is there at once and the logo fades in on it: the letters darken from white to black and the
@@ -20,13 +21,14 @@ DESCRIPTION = "After the eyecatcher, Alpha Denshi's logo on a white screen, once
 # white, stepping them for the fades. The title loads palette 8 again when it comes up.
 #
 # The BIOS starts the attract through the game's USER entry with request 2, whose call to the attract (ATTRACT_CALL,
-# jsr 0x10674) now comes here first. A long word in spare RAM (SHOWN) holds SHOWN_MAGIC once the splash has been
-# shown. RAM is random at power-on, and the attract cycle clears all the game's RAM (title-menu's keep routine at
-# RAM_CLEAR, which this patch wraps), so SHOWN is kept through that clear like title-menu's settings.
+# jsr 0x10674) now comes here first. The attract's every pass comes this way, but the eyecatcher plays only before
+# some: at power-on alone on the home console BIOSes we tried, before each pass on the arcade ones. The mode byte
+# doesn't tell the two apart for certain (a cartridge can set it), so we look for what the eyecatcher leaves in video
+# memory. It fills the first sprites' tiles with EYECATCHER_TILE (at EYECATCHER_VRAM), and the game's own attract
+# leaves them 0. The splash clears them.
 ATTRACT_CALL = 0x944E           # jsr 0x10674, in the USER entry's request 2 (the attract)
-RAM_CLEAR = 0x13430             # jmp <title-menu's ram_keep> ; nop: the attract cycle's clear of 0x100000-0x10EFFF
-SHOWN = 0x10E916                # spare RAM, a long word
-SHOWN_MAGIC = 0x414C5048        # "ALPH"
+EYECATCHER_VRAM = (0x40, 0x80)  # the first tiles of sprites 1 and 2
+EYECATCHER_TILE = 0x5FFF
 HOLD = 50                      # frames at full brightness
 FADE_STEPS, FADE_FRAMES = 8, 4
 OUT_FRAMES = 4                  # frames a step of the fade out: everything at once, straight back to the start
@@ -44,6 +46,11 @@ STYLE = 4
 PAUSE_STEPS = 4                 # styles 3 and 4: steps between the first fade and the second
 FRAME = 0x100206                # the game's frame counter, counted in the vblank
 WATCHDOG = 0x300001
+# The BIOS reads the inputs and the coins in SYSTEM_IO, which the game calls from its frame loop, or from the vblank
+# when IO_IN_VBLANK is set. The frame loop is held up by the splash, so the splash calls it: without it, a coin put in
+# during the splash wasn't counted.
+SYSTEM_IO = 0xC0044A
+IO_IN_VBLANK = 0x10F000
 BLANK = 0x0520                  # a blank fix cell (palette 0)
 LOGO_PALETTE = 8
 TRIANGLE_PALETTE = 9            # free until the title loads its own
@@ -67,8 +74,6 @@ COPY_PAUSE = 2
 
 def apply(rom):
     assert rom.u16(ATTRACT_CALL) == 0x4EB9 and rom.u32(ATTRACT_CALL + 2) == 0x10674
-    assert rom.u16(RAM_CLEAR) == 0x4EF9
-    keep = rom.u32(RAM_CLEAR + 2)
     text = [(COPY_AT[0] + i, COPY_AT[1], 0x500 + ord(ch)) for i, ch in enumerate(COPY_TEXT) if ch != " "]
     cells = "".join("    move.w #0x%X,0x3C0000\n    move.w #0x%X,0x3C0002\n"
                     % (0x7000 + col * 32 + row + ROW_SHIFT, COPY_PALETTE << 12 | tile) for col, row, tile in text)
@@ -115,14 +120,19 @@ def apply(rom):
     copy_palette = 0x400000 + COPY_PALETTE * 32
     copy = "".join("    move.w 8(%%a0),0x%X\n" % (copy_palette + 2 * n) for n in COPY_SHADES)
     copy += "    move.w (%%a0),0x%X\n" % (copy_palette + 2 * COPY_OUTLINE)
+    look = "".join("    move.w #0x%X,0x3C0000\n    nop\n    nop\n    move.w 0x3C0002,%%d0\n    cmp.w #0x%X,%%d0\n"
+                   "    beq 1f\n    moveq #1,%%d1\n1:\n" % (at, EYECATCHER_TILE) for at in EYECATCHER_VRAM)
+    forget = "".join("    move.w #0x%X,0x3C0000\n    move.w #0,0x3C0002\n" % at for at in EYECATCHER_VRAM)
     code = rom.place_code("""
-    bra.w keep                          | (+0)
-| request 2, before the attract: the splash, the first time since power-on
-    cmp.l #0x%(magic)X,0x%(shown)X
-    beq 9f
-    move.l #0x%(magic)X,0x%(shown)X
+| request 2, before the attract: the splash, if the eyecatcher has just played
     movem.l %%d0-%%d7/%%a0-%%a6,-(%%sp)
-    move.w #1,0x3C0004                  | every sprite hidden (height 0)
+    move.w %%sr,-(%%sp)                 | (no interrupts: they move the video memory address)
+    or.w #0x0700,%%sr
+    moveq #0,%%d1
+%(look)s    move.w (%%sp)+,%%sr
+    tst.w %%d1
+    bne 9f
+%(forget)s    move.w #1,0x3C0004                  | every sprite hidden (height 0)
     move.w #0x8200,0x3C0000
     move.w #381,%%d0
 1:  move.w #0,0x3C0002
@@ -165,8 +175,8 @@ def apply(rom):
     dbf %%d6,8b
 7:
 %(clear)s    move.w #0,0x%(backdrop)X
-    movem.l (%%sp)+,%%d0-%%d7/%%a0-%%a6
-9:  jmp 0x10674
+9:  movem.l (%%sp)+,%%d0-%%d7/%%a0-%%a6
+    jmp 0x10674
 | d7 frames waited, the watchdog kicked meanwhile
 wait:
     subq.w #1,%%d7
@@ -174,7 +184,12 @@ wait:
 2:  move.b %%d0,0x%(watchdog)X
     cmp.w 0x%(frame)X,%%d0
     beq 2b
-    dbf %%d7,1b
+    tst.b 0x%(io_in_vblank)X            | the BIOS's once-a-frame call (coins, Start), as the frame loop makes it
+    bne 3f
+    movem.l %%d0-%%d7/%%a0-%%a6,-(%%sp)
+    jsr 0x%(system_io)X
+    movem.l (%%sp)+,%%d0-%%d7/%%a0-%%a6
+3:  dbf %%d7,1b
     rts
 | the backdrop, the triangle's outline, the letters, the triangle's red and the copyright from the step at a0
 colours:
@@ -186,13 +201,7 @@ colours:
 fade:
 %(table)sfade_out:
 %(out_table)sfade_down:
-%(down_table)s| the attract cycle's RAM clear: SHOWN kept through it
-keep:
-    move.l 0x%(shown)X,-(%%sp)
-    jsr 0x%(keep)X
-    move.l (%%sp)+,0x%(shown)X
-    rts
-""" % {"magic": SHOWN_MAGIC, "shown": SHOWN, "blank": BLANK, "black": BLACK, "ink": palette + 2 * INK,
+%(down_table)s""" % {"look": look, "forget": forget, "blank": BLANK, "black": BLACK, "ink": palette + 2 * INK,
        "red": LOGO_RED, "red_at": palette + 2 * RED,
        "tri_ink": triangle_palette + 2 * INK, "tri_red": triangle_palette + 2 * RED, "white": WHITE,
        "backdrop": BACKDROP, "cells": cells, "clear": clear, "hold": HOLD, "steps": len(steps) - 1,
@@ -200,9 +209,8 @@ keep:
        "down_steps": len(down), "down_frames": DOWN_FRAMES, "sound": SOUND, "sound_step": sound_step,
        "port": SOUND_PORT, "copy": copy, "down_table": down_table,
        "out_table": out_table, "fade_frames": FADE_FRAMES, "table": table,
-       "frame": FRAME, "watchdog": WATCHDOG, "keep": keep},
+       "frame": FRAME, "watchdog": WATCHDOG, "io_in_vblank": IO_IN_VBLANK,
+       "system_io": SYSTEM_IO},
         why="alpha-splash: Alpha Denshi's logo after the eyecatcher")
-    rom.write(ATTRACT_CALL + 2, (code + 4).to_bytes(4, "big"), expect=(0x10674).to_bytes(4, "big"),
-              why="the attract's start: the splash first, once per power-on")
-    rom.write(RAM_CLEAR + 2, code.to_bytes(4, "big"), expect=keep.to_bytes(4, "big"),
-              why="the attract cycle's RAM clear: the splash's flag kept")
+    rom.write(ATTRACT_CALL + 2, code.to_bytes(4, "big"), expect=(0x10674).to_bytes(4, "big"),
+              why="the attract's start: the splash first")

@@ -107,12 +107,14 @@
   "beta-mark": [["0x0E5820", 80]],
   "mech-gears-smooth": [["0x0EA8FA", 75], ["0x0EA946", 85], ["0x0EA99C", 20], ["0x0EA9B0", 215], ["0x0EAA88", 275], ["0x0EAB9C", 275], ["0x0EACB0", 245], ["0x0EADA6", 295], ["0x0EAECE", 100], ["0x0EAF32", 165], ["0x0EAFD8", 195], ["0x0EB09C", 200], ["0x0EB164", 45], ["0x0EB192", 15], ["0x0EB1A2", 225], ["0x0EB284", 200], ["0x0EB34C", 320]],
   "invincible-bulbs": [["0x0EB48C", 36]],
-  "gameover-smog": [["0x0EEE3C", 4502]],
+  "gameover-smog": [["0x0F0610", 4930]],
   "title-card-jingle": [["0x0EB4B0", 100]],
   "sold-out-colours": [["0x0EB520", 64]],
   "goal-enemies-vanish": [["0x0EED00", 122]],
   "acid-shaft-sink": [["0x0EE7E2", 275], ["0x0EE8F6", 275], ["0x0EEA0A", 280], ["0x0EEB22", 270]],
   "spigot-platform": [["0x0EEC30", 14]],
-  "alpha-splash": [["0x0EFFD4", 1404]],
+  "jerk-centred": [["0x0F1954", 20]],
+  "demo-start-blackout": [["0x0F1968", 32]],
+  "alpha-splash": [["0x0F1988", 1484]],
   "two-player-prompt": [["0x0E5870", 88], ["0x0E58C8", 46]]
 }

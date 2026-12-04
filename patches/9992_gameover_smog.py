@@ -27,7 +27,15 @@ import os
 # The pieces were cut from a screenshot, so each of their tiles takes the scene's palettes (PALETTE_ROM), mapped to
 # the nearest colours, and they fade with the scene. The bank's and the steam's colours are loaded once the screen
 # isn't held black (screen-blackout's BLACK), and so are the cooling towers', in a palette borrowed for the scene
-# (TOWER_PALETTE). Everything runs in the game's vblank wait each frame (FRAME_LOOP) and is hidden as the scene fades
+# (TOWER_PALETTE).
+#
+# The scene's work each frame (moving the layers and the puffs) runs only while it's fully shown: from the end of the
+# fade-in (FADE_IN_CALL) to the start of the fade-out. Each frame it writes video memory into the first 20 or so lines
+# of the picture, and on a real console that showed as bright dots on those lines while the screen was black or
+# fading (tried on a BackBit: none with the work held off, dots mid-screen with it moved there). Over the scene
+# itself they don't show. Its colours go through palette-timing's queue, so they're written first thing in the
+# next vblank, as the rule for colours is. Everything runs in the game's vblank wait each frame (FRAME_LOOP) and is
+# hidden as the scene fades
 # out. Tiles and definitions come from the far ends (rom.from_end), so no other patch's move.
 #
 # The pieces are cut from the game's own picture, so they're kept locally, out of the repository. Without them the
@@ -54,6 +62,7 @@ TOWER_PALETTE = 0x4C           # unused in this scene: borrowed for the cooling 
                                # and greys are in no one palette of the scene), given back after the fade-out
 PIECE_PALETTES = {"smokestack": TOWER_PALETTE, "rock": 0x89, "helmet": 0x9B}   # the rest: the factories' (0xC2)
 SAVED_PALETTE = 0x10E5D0       # (32 bytes: the borrowed palette's own colours meanwhile)
+OBJECTS_SLOT = 133              # the scene's own objects' sprites, up to FIRST_SLOT
 FIRST_SLOT = 160               # our sprites, back to front, from here (the scene's objects take 133 on)
 # the layers, back to front: (pieces [(art, x in the period, baseline y, emits)], period px (0: still), speed in
 # 1/256 px a frame); the smoke's sprites go between SMOKE_AFTER and the next
@@ -67,8 +76,9 @@ LAYERS = [
 ]
 SMOKE_AFTER = 3
 SMOKE_LIFT = 4                 # px the tall towers' puffs start above the stack's top
-PREWARM = 320                  # frames of the scene run at the set-up, while the screen is black: a puff's life, so
-                               # the towers' smoke is already up when it fades in
+# The scene starts with the tall towers already smoking: the puffs they'd have put out over a puff's life are worked
+# out at build time (warm_puffs, from the layers' start and the same steps as the game's code) and copied in at the
+# set-up, at once. Running the scene that many frames at the set-up instead held up the vblank on a real console.
 WATCHDOG = 0x300001
 # The puffs grow (and shrink away) through sizes drawn at build time (PUFF_SIZES, px), each puff shown at full scale
 # in the drawn size nearest its own. The hardware's shrink dropped whole rows and columns, which broke up the puffs'
@@ -90,7 +100,7 @@ SMOKE = dict(pool=24, every=50, start=32, grow=6, life=320, fade=64, vx=(3, 8), 
 STEAM = dict(pool=8, beat=90, burst=(0, 9, 18), start=64, grow=4, life=300, fade=0, vx=(0, 0), vy=(3, 5),
              size=(128, 166))
 RAM = 0x10E400                 # spare RAM, to 0x10E5FF (the attract cycle's start clears it)
-ON, PAL_DUE, TICK, SEED = RAM, RAM + 1, RAM + 2, RAM + 4
+ON, PAL_DUE, TICK, SEED = RAM, RAM + 1, RAM + 2, RAM + 4   # (ON and PAL_DUE side by side: tick tests both at once)
 BANK_OFF, BANK_ROLL_AT, BANK_SHOWN = RAM + 8, RAM + 12, RAM + 14
 LAYER_OFF = RAM + 16           # a long a layer (1/256 px, within its wrap)
 BAND_RAM = RAM + 48            # 6 bytes a band: its offset (long, 1/256 px), the column shown (word)
@@ -161,6 +171,58 @@ def puff_frames(rgba, cols):
     return frames
 
 
+def warm_smoke(smokers, layer):
+    """The tall towers' puffs as they'd be after a puff's life, as the pool's RAM (.word lines). The scene starts
+    with every layer at offset 0 and the frame count at 1. A puff of age a came out a frames ago, when its tower
+    was a * speed / 256 px further right; the same steps as `pool` then grow it, shrink it at the end and move it.
+    Puffs whose tower was off the screen then, or that would have ended, are left out; the youngest fill the pool."""
+    import random
+    rnd = random.Random(1)
+    _, period, speed = layer
+    repeats = math.ceil((320 + max(w for _, w, _, _ in smokers)) / period) + 1
+    wrap = period * repeats
+    d = SMOKE
+    puffs = []
+    for x, w, y, phase in smokers:
+        now = (x % wrap) - w + w // 2
+        for age in range(1, d["life"]):
+            if (1 - age + phase) % d["every"]:
+                continue
+            sx = now + age * speed // 256
+            if not -8 <= sx <= 328:
+                continue
+            vx = speed // 8 + rnd.randint(*d["vx"])
+            vy = rnd.randint(*d["vy"])
+            px, py, size, alive = sx << 5, y << 5, d["start"], True
+            for a in range(1, age + 1):
+                if a >= d["life"]:
+                    alive = False
+                    break
+                if a >= d["life"] - d["fade"]:
+                    size -= 255 // d["fade"]
+                    if size < 0:
+                        alive = False
+                        break
+                else:
+                    rest = d["size"][0] - size
+                    if rest > 0:
+                        size += (rest + (1 << d["grow"]) - 1) >> d["grow"]
+                px -= vx
+                py -= vy
+                if px >> 5 < -24 or py >> 5 < -24:
+                    alive = False
+                    break
+            if alive:
+                puffs.append((age, px, py, vx, vy, size, rnd.randrange(3)))
+    puffs.sort()
+    out = []
+    for age, px, py, vx, vy, size, shape in puffs[:d["pool"]]:
+        out.append("    .word 0x%X,0x%X,0x%X,%d,0x%X,0x%X\n" % (px & 0xFFFF, py & 0xFFFF, vx << 8 | vy, age,
+                                                            size << 8 | d["size"][0], 0xFF00 | shape))
+    out += ["    .word 0,0,0,0,0,0\n"] * (d["pool"] - len(out))
+    return "".join(out)
+
+
 def crop(rgba):
     ys = [y for y, row in enumerate(rgba) if any(a >= 128 for _, a in row)]
     xs = [x for x in range(len(rgba[0])) if any(row[x][1] >= 128 for row in rgba)]
@@ -219,6 +281,7 @@ def apply(rom):
     tower_words = [0x8000] + [rgb_to_neo(c) for c in tower_cols[1:]] + [0] * (16 - len(tower_cols))
     blocks, instances, layer_src = [], [], []
     smoke_first = None
+    smokers = []
     for li, (pieces, period, speed) in enumerate(LAYERS):
         widest = max(len(art[n][0]) for n, _, _, _ in pieces)
         repeats = 1 if period == 0 else math.ceil((320 + widest) / period) + 1
@@ -235,6 +298,8 @@ def apply(rom):
                         body += [tp[0], tp[1] << 8] if tp else [0, 0]
                 blocks.append("    .word %d,%d,%d,0x%X\n    .word %s\n" % (
                     slot, cols, rows, ((496 - y) & 0x1FF) << 7 | rows, words(body)))
+                if emits == "smoke":
+                    smokers.append((x + r * period, w, y + 2 - SMOKE_LIFT, (r * 37 + li * 11) & 255))
                 instances.append("    .word %d,%d,%d,%d,%d,%d,%d,%d,0x%X\n" % (
                     li * 4, slot, x + r * period, w if period else 0, {None: 0, "smoke": 1, "steam": 2}[emits],
                     w // 2, y + 2 - (SMOKE_LIFT if emits == "smoke" else 0), (r * 37 + li * 11) & 255,
@@ -291,6 +356,8 @@ def apply(rom):
             {id(SMOKE): SMOG_PALETTE, id(STEAM): STEAM_PALETTE}[id(d)] << 8, first, d["pool"], ram,
             d["life"] - d["fade"], 255 // d["fade"] if d["fade"] else 0)
 
+    warm = warm_smoke(smokers, LAYERS[SMOKE_AFTER])
+    timing = rom.other_patch("palette-timing")
     code = rom.place_code(r"""
     bra.w setup                         | (+0)
     bra.w tick                          | (+4)
@@ -400,27 +467,43 @@ setup:
     dbf %%d2,7b
 8:  dbf %%d7,4b
     move.w (%%sp)+,%%sr
-    lea 0x400000+%(tower_pal)d*32,%%a0  | the borrowed palette's own colours kept
+    move.w %%sr,-(%%sp)                 | the borrowed palette's own colours kept, read in the vblank (colour RAM
+    or.w #0x0700,%%sr                   | touched while the picture is drawn streaks on a real console)
+9:  move.w 0x3C0006,%%d0
+    lsr.w #7,%%d0
+    cmpi.w #0x1F0,%%d0
+    bcs 9b
+    lea 0x400000+%(tower_pal)d*32,%%a0
     lea 0x%(saved)X,%%a1
     moveq #15,%%d0
 9:  move.w (%%a0)+,(%%a1)+
     dbf %%d0,9b
+    move.w (%%sp)+,%%sr
     st 0x%(pal_due)X
-    st 0x%(on)X
-    move.w #%(warm)d-1,-(%%sp)          | PREWARM frames run at once, so the towers are already smoking
-0:  bsr frame
-    move.b %%d0,0x%(watchdog)X
-    subq.w #1,(%%sp)
-    bpl 0b
-    addq.l #2,%%sp
+    lea warm_puffs(%%pc),%%a0           | the towers' smoke as it would be by now
+    lea 0x%(puffs)X,%%a1
+    move.w #%(warm_words)d-1,%%d0
+0:  move.w (%%a0)+,(%%a1)+
+    dbf %%d0,0b
+    move.w %%sr,-(%%sp)                 | the scene's own objects' sprites hidden now: the game moves them off the
+    or.w #0x0700,%%sr                   | screen only a few frames into the fade-in, and they showed there till then
+    move.w #1,0x3C0004
+    move.w #0x8200+%(objects_slot)d,0x3C0000
+    move.w #%(first)d-%(objects_slot)d-1,%%d0
+0:  move.w #0,0x3C0002
+    dbf %%d0,0b
+    move.w (%%sp)+,%%sr
+    bsr frame
     movem.l (%%sp)+,%%d0-%%d7/%%a0-%%a5
-    jmp 0x%(fade_in)X
+    jsr 0x%(fade_in)X                   | the scene faded in, then its work each frame starts
+    st 0x%(on)X
+    rts
 
 | the scene faded out: the new sprites hidden, and off
 finish:
+    clr.b 0x%(on)X                      | its work each frame stops as it starts to fade out
     jsr 0x%(fade_out)X
     move.l %%d0,-(%%sp)
-    clr.b 0x%(on)X
     move.w %%sr,-(%%sp)
     or.w #0x0700,%%sr
     move.w #1,0x3C0004
@@ -431,16 +514,41 @@ finish:
     move.w (%%sp)+,%%sr
     lea 0x%(saved)X,%%a0                | the borrowed palette given back
     lea 0x400000+%(tower_pal)d*32,%%a1
+    bsr queue
+    move.l (%%sp)+,%%d0
+    rts
+
+| 16 colours from a0 to the palette at a1, in palette-timing's queue: written first thing in the next vblank (or now,
+| if the queue's full)
+queue:
+    move.w %%sr,-(%%sp)
+    ori.w #0x0700,%%sr                  | (no vblank while the entry's half written)
+    movem.l %%d0-%%d1/%%a2,-(%%sp)
+    move.w 0x%(q_used)X,%%d0
+    move.w %%d0,%%d1
+    addi.w #6+32,%%d1
+    cmpi.w #0x%(q_size)X,%%d1
+    bhi 8f
+    lea 0x%(q_start)X,%%a2
+    adda.w %%d0,%%a2
+    move.w %%d1,0x%(q_used)X
+    move.l %%a1,(%%a2)+
+    move.w #15,(%%a2)+
     moveq #15,%%d0
+1:  move.w (%%a0)+,(%%a2)+
+    dbf %%d0,1b
+    bra 9f
+8:  moveq #15,%%d0
 2:  move.w (%%a0)+,(%%a1)+
     dbf %%d0,2b
-    move.l (%%sp)+,%%d0
+9:  movem.l (%%sp)+,%%d0-%%d1/%%a2
+    move.w (%%sp)+,%%sr
     rts
 
 | the vblank wait, each frame: a frame (everything kept)
 tick:
-    tst.b 0x%(on)X
-    beq 9f
+    tst.w 0x%(on)X                      | ON and PAL_DUE both clear: nothing to do (every frame of the game comes
+    beq 9f                              | this way, so it costs no more than before)
     movem.l %%d0-%%d7/%%a0-%%a5,-(%%sp)
     tst.b 0x%(pal_due)X                 | (the bank's and the steam's colours, once the screen isn't held black)
     beq 1f
@@ -449,21 +557,17 @@ tick:
     clr.b 0x%(pal_due)X
     lea bank_colours(%%pc),%%a0
     lea 0x400000+%(bank_pal)d*32,%%a1
-    moveq #15,%%d1
-0:  move.w (%%a0)+,(%%a1)+
-    dbf %%d1,0b
+    bsr queue
     lea steam_colours(%%pc),%%a0
     lea 0x400000+%(steam_pal)d*32,%%a1
-    moveq #15,%%d1
-0:  move.w (%%a0)+,(%%a1)+
-    dbf %%d1,0b
+    bsr queue
     lea tower_colours(%%pc),%%a0
     lea 0x400000+%(tower_pal)d*32,%%a1
-    moveq #15,%%d1
-0:  move.w (%%a0)+,(%%a1)+
-    dbf %%d1,0b
-1:  bsr frame
-    movem.l (%%sp)+,%%d0-%%d7/%%a0-%%a5
+    bsr queue
+1:  tst.b 0x%(on)X
+    beq 8f
+    bsr frame
+8:  movem.l (%%sp)+,%%d0-%%d7/%%a0-%%a5
 9:  jmp 0x%(after)X
 
 frame:
@@ -888,6 +992,8 @@ instances:
     .word %(sky)s
 puff_tiles:
     .word %(puff_tiles)s
+warm_puffs:
+%(warm_puffs)s
 smoke_set:
     %(smoke_set)ssteam_set:
     %(steam_set)sbank_colours:
@@ -902,8 +1008,10 @@ bank_wave:
     .byte %(bank_wave)s
     .even
 """ % {"ram": RAM, "ram_len": PUFFS + PUFF * (SMOKE["pool"] + STEAM["pool"]) - RAM, "bank_shown": BANK_SHOWN,
-       "seed": SEED, "band_ram": BAND_RAM, "pic_first": PICTURE[0], "pic_n": len(PICTURE), "box_first": BOX[0], "box_n": len(BOX),
-       "box_top": BOX_TOP, "box_rows": BOX_ROWS, "box_scb3": ((496 - BOX_TOP) & 0x1FF) << 7 | BOX_ROWS, "sky_rows": sky_rows,
+       "seed": SEED, "band_ram": BAND_RAM, "pic_first": PICTURE[0], "pic_n": len(PICTURE),
+       "box_first": BOX[0], "box_n": len(BOX),
+       "box_top": BOX_TOP, "box_rows": BOX_ROWS, "box_scb3": ((496 - BOX_TOP) & 0x1FF) << 7 | BOX_ROWS,
+       "sky_rows": sky_rows,
        "sky_scb3": (496 << 7) & 0xFFFF | sky_rows, "first": FIRST_SLOT, "n_ours": last_slot - FIRST_SLOT,
        "n_bands": len(BANDS), "n_blocks": len(blocks), "pal_due": PAL_DUE, "on": ON, "fade_in": fade_in,
        "fade_out": fade_out, "black": BLACK, "bank_pal": BANK_PALETTE, "steam_pal": STEAM_PALETTE, "after": after,
@@ -913,7 +1021,9 @@ bank_wave:
        "burst_tests": "".join("    cmpi.w #%d,%%d6\n    beq 65f\n" % b for b in STEAM["burst"]),
        "puff": PUFF, "layers": ",".join("%d,%d" % ls for ls in layer_src), "instances": "".join(instances),
        "blocks": "".join(blocks), "bands": "".join(band_src), "sky": words(sky_words),
-       "puff_tiles": words(puff_tiles), "warm": PREWARM, "watchdog": WATCHDOG, "frames": len(PUFF_SIZES),
+       "puff_tiles": words(puff_tiles), "warm_puffs": warm, "warm_words": SMOKE["pool"] * PUFF // 2,
+       "objects_slot": OBJECTS_SLOT, "puffs": PUFFS,
+       "watchdog": WATCHDOG, "frames": len(PUFF_SIZES),
        "smoke_set": settings(SMOKE, smoke_first, PUFFS, LAYERS[SMOKE_AFTER][2]),
        "steam_set": settings(STEAM, steam_first, PUFFS + PUFF * SMOKE["pool"], LAYERS[0][2]),
        "bank_colours": words(bank_words), "tower_colours": words(tower_words), "tower_pal": TOWER_PALETTE,
@@ -921,7 +1031,7 @@ bank_wave:
        "bank_wave": ",".join(str(w & 0xFF) for w in bank_wave), "bank_off": BANK_OFF, "bank_drift": BANK_DRIFT,
        "bank_roll": BANK_ROLL, "bank_roll_at": BANK_ROLL_AT, "bank_first": bank_first, "bank_rows": len(FLOOR),
        "bank_attr": BANK_PALETTE << 8 | 2, "bank_kx": int(round(BANK_WAVES * 64 * 256 / 320)),
-       "bank_top": BANK_TOP},
+       "bank_top": BANK_TOP, "q_used": timing.USED, "q_start": timing.QUEUE, "q_size": timing.QUEUE_SIZE},
         why="game over: the polluted land in layers")
     rom.write(FADE_IN_CALL + 2, code.to_bytes(4, "big"), expect=fade_in.to_bytes(4, "big"),
               why="game over scene: its world set up before its fade-in")
