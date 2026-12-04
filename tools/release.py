@@ -460,16 +460,20 @@ MAME set (MAME, RetroArch, most emulators)
   1. Unzip bjourney.zip into a folder.
   2. Apply each file in mame/ to the ROM file it's named after, with an xdelta patcher (Delta Patcher, or
      xdelta3 -d -s 022-p1.p1 022-p1.p1.xdelta 022-p1.p1.new and then replace the original with the .new file).
-  3. Zip the files back up as bjourney.zip and play it as the Neo Geo AES (home console).
+  3. Zip the files back up as bjourney.zip. It plays best as the Neo Geo AES (home console); MVS (arcade) works
+     too: insert a coin and play.
   MAME: its own list of Neo Geo carts expects the original file sizes and refuses the patched set. Put the patched
-  bjourney.zip in a folder of its own with mame/neogeo.xml from this zip, and run (with the folder's path):
-      mame aes -hash bjplus -rompath "bjplus;roms" -cart bjourney
+  bjourney.zip in a folder called bjplus with mame/neogeo.xml from this zip, and run, from the folder that holds
+  bjplus, one of:
+      mame aes -hash bjplus -rompath "bjplus;roms" -cart bjourney        (home console)
+      mame neogeo -hash bjplus -rompath "bjplus;roms" -cart1 bjourney    (arcade)
   (roms being where your neogeo.zip / aes.zip BIOS files are).
 
 RetroArch, Final Burn Neo core
   Patch the MAME set's files as above, but zip them as bjplus.zip instead, and put it in your ROMs folder with
   fbneo/bjplus.dat from this zip next to it (and neogeo.zip). Load bjplus.zip, with the core's Neo Geo mode set
-  to AES. (FBNeo's "patched romsets" folder doesn't work for this hack: it cuts the bigger graphics files short.)
+  to AES (best) or MVS. (FBNeo's "patched romsets" folder doesn't work for this hack: it cuts the bigger graphics
+  files short.)
 
 Darksoft-style set (MiSTer, Analogue Pocket)
   If you have the game as a Darksoft-style folder (prom, srom, m1rom, crom0, vroma0, fpga), apply the files in
@@ -478,7 +482,7 @@ Darksoft-style set (MiSTer, Analogue Pocket)
 BackBit Platinum MVS
   Patch the MAME set's files as above, then rename 022-v11.v11 to 022-v1.v1 and 022-v22.v22 to 022-v2.v2 (with
   MAME's names the music crackles). Put the game's files (no zip, no BIOS files) in a folder of their own inside
-  NeoGeo/ on the card, and set the cart's Arcade Mode to AES.
+  NeoGeo/ on the card, and set the cart's Arcade Mode to AES (best) or MVS.
 """
 
 
